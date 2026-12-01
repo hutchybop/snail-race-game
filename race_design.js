@@ -581,9 +581,10 @@ const assignOdds = (snails) => {
   snails.forEach((snail, index) => {
     const winProbability = strengths[index] / totalStrength;
     const decimalOdds = 1 / (winProbability * (1 + BOOKMAKER_MARGIN));
+    const oddsToNearestHalf = Math.round(decimalOdds * 2) / 2;
 
     snail.winProbability = winProbability;
-    snail.odds = Math.max(1.01, Math.round(decimalOdds * 100) / 100);
+    snail.odds = Math.max(1.5, oddsToNearestHalf);
   });
 };
 
@@ -596,6 +597,6 @@ race.snails
     console.log(
       `${snail.name}: ${snail.suitability}% | ` +
       `${(snail.winProbability * 100).toFixed(1)}% chance | ` +
-      `${snail.odds.toFixed(2)} decimal odds`
+      `${snail.odds} decimal odds`
     );
   });
