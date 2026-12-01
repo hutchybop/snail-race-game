@@ -87,7 +87,7 @@
 | **Muddy** | 1 | 2 | 4 | 7 | 10 |
 
 
-#### Course types
+### Course types
 
 | Characteristic | Examples |
 | --- | --- |
@@ -95,14 +95,14 @@
 | Distance | Short, medium, long |
 | Bends | Gentle, sharp, multiple, straight |
 
-#### Course Conditions
+### Course Conditions
 
 | Characteristic | Examples |
 | --- | --- |
 | Obstacles/features | Puddles, uneven ground, loose turf |
 | Weather | Dry, rain, windy |
 
-#### Ground Stats
+### Ground Stats
 
 | Characteristic | Ground Stat |
 | --- | --- |
@@ -112,7 +112,7 @@
 | Heavy Ground | 7-8 |
 | Muddy Ground | 9-10 |
 
-#### Distance Stats
+### Distance Stats
 
 | Characteristic | Distance Stat |
 | --- | --- |
@@ -120,7 +120,7 @@
 | Medium distance | 4-6 |
 | Long distance | 7-10 |
 
-#### Bends stats
+### Bends stats
 
 | Characteristic | Bend Stat |
 | --- | --- |
@@ -129,7 +129,7 @@
 | Multiple bends | 7-8 |
 | Sharp bends | 9-10 |
 
-#### Obstacle Stats
+### Obstacle Stats
 
 | Characteristic | Obstacle Stat |
 | --- | --- |
@@ -138,7 +138,7 @@
 | Loose | 7-8 |
 | flat | 9-10 |
 
-#### Weather Stats
+### Weather Stats
 
 | Characteristic | Weather Stat |
 | --- | --- |
@@ -170,278 +170,36 @@
 | Rain | temperament, acceleration |
 | Windy | stamina, temperament |
 
+## Stable Aution
+- Happens after betting
+- Odds do not change and the payout stays the same
+- Should happen 60% of the time
+- Should have random enhancements between 1-5, which the user should see
+- Should be able to add the enhancement to any user visiable snail stat and push the stat past 10
+  - speed
+  - stamina
+  - accel
+  - agility
+  - temp
 
-### Snail to course suitability calculation
-- 
+
+## Race Screen
+- Should use phaser
+- Each course should have its own layout
+- Each snail graphic should be unique
+- Each snail should have a race personality - but this should not influence the race result.
 
 
+#### Snail personalities and running styles
 
-#### ~~Snail personalities and running styles~~
+Each snail also receives a running style. These are behavioural characteristics rather than additional numerical attributes.
 
-~~Each snail also receives a running style. These are behavioural characteristics rather than additional numerical attributes.~~
-
-| ~~Running style~~ | ~~Behaviour~~ | ~~Secretly Adds stat to~~ |
+| Running style | Behaviour | Secretly Adds stat to |
 | --- | --- | --- |
-| ~~Front Runner~~ | ~~Attempts to lead from the start~~ | ~~speed~~ |
-| ~~Stalker~~ | ~~Maintains a position behind the leaders~~ |     |
-| ~~Closer~~ | ~~Conserves energy and accelerates late~~ |     |
-| ~~All-rounder~~ | ~~Adapts to different race situations~~ |     |
-| ~~Wildcard~~ | ~~Inconsistent performance, potentially brilliant~~ |     |
+| Front Runner | Attempts to lead from the start | speed |
+| Stalker | Maintains a position behind the leaders |     |
+| Closer | Conserves energy and accelerates late |     |
+| All-rounder | Adapts to different race situations |     |
+| Wildcard | Inconsistent performance, potentially brilliant |     |
 
-~~Running styles should influence how the snail behaves during the simulation and how it uses its attributes.~~
-
-**Maybe use the above personalities later in the design for how the simulation will actually run.**
-
-**Maybe used just for the simulation and not to actually affect how the horse will perform or the horse starts.**
-
-#### Hidden characteristics
-
-Most snail statistics should be visible to players, but some characteristics should remain hidden.
-
-Possible hidden characteristics include:
-
-- A snail secretly dislikes sharp bends.
-- A snail performs exceptionally well in rain.
-- A snail has a hidden finishing bonus.
-- A snail is more unpredictable than its published temperament suggests.
-
-Players should have enough information to make informed bets, but not enough to predict every outcome.
-
-Most snails should perform broadly in line with their published statistics. Hidden characteristics should be occasional and should add uncertainty without making the visible statistics meaningless.
-
-### Snail Objects
-```js
-snail = {
-    name: <name>,
-    speed: <speed>,
-    stamina: <stamina>,
-    accel: <acceleration>,
-    agilty: <agilty>,
-    temp: <temperament>,
-    ground_suit: <user_suit>,
-	firm: <firm>,
-	good: <good>,
-	soft: <soft>,
-	heavy: <heavy>,
-	muddy: <muddy>
-}
-
-```
-
-### Course objects
-```js
-course = {
-	name: <course_name>,
-	ground_type: <ground_type>,
-	distance: <distance>,
-	bends: <bends>,
-}
-```
-
-### Condition objects
-```js
-race_conditions = {
-	obstacle: <obstacle>,
-	weather: <weather>
-}
-```
-
-#### Example snails
-```js
-const snails = [
-  {
-    name: "Turbo Escargot",
-    speed: 9,
-    stamina: 5,
-    accel: 9,
-    agilty: 6,
-    temp: 4,
-    ground_suit: "Firm",
-    firm: 10,
-    good: 6,
-    soft: 4,
-    heavy: 2,
-    muddy: 1
-  },
-  {
-    name: "Goo-dini",
-    speed: 6,
-    stamina: 8,
-    accel: 8,
-    agilty: 10,
-    temp: 7,
-    ground_suit: "Firm-Good",
-    firm: 9,
-    good: 10,
-    soft: 6,
-    heavy: 3,
-    muddy: 2
-  },
-  {
-    name: "Mucus Maximus",
-    speed: 5,
-    stamina: 10,
-    accel: 3,
-    agilty: 4,
-    temp: 9,
-    ground_suit: "Heavy-Muddy",
-    firm: 1,
-    good: 3,
-    soft: 6,
-    heavy: 9,
-    muddy: 10
-  },
-  {
-    name: "Slow-Mo Joe",
-    speed: 3,
-    stamina: 9,
-    accel: 4,
-    agilty: 7,
-    temp: 10,
-    ground_suit: "Good",
-    firm: 6,
-    good: 10,
-    soft: 6,
-    heavy: 3,
-    muddy: 2
-  },
-  {
-    name: "Shell Shocked",
-    speed: 7,
-    stamina: 4,
-    accel: 8,
-    agilty: 5,
-    temp: 2,
-    ground_suit: "Soft-Heavy",
-    firm: 2,
-    good: 5,
-    soft: 9,
-    heavy: 10,
-    muddy: 7
-  },
-  {
-    name: "Slipstream",
-    speed: 8,
-    stamina: 7,
-    accel: 6,
-    agilty: 8,
-    temp: 6,
-    ground_suit: "Good-Soft",
-    firm: 4,
-    good: 9,
-    soft: 10,
-    heavy: 6,
-    muddy: 3
-  }
-];
-
-```
-
-#### Example courses
-```js
-const courses = [
-  {
-    name: "Sunbaked Patio Sprint",
-    ground_type: 1,
-    distance: 2,
-    bends: 5
-  },
-  {
-    name: "Clover Meadow Dash",
-    ground_type: 4,
-    distance: 4,
-    bends: 2
-  },
-  {
-    name: "Mossy Garden Switchbacks",
-    ground_type: 6,
-    distance: 6,
-    bends: 9
-  },
-  {
-    name: "Damp Compost Circuit",
-    ground_type: 8,
-    distance: 8,
-    bends: 7
-  },
-  {
-    name: "Swamp Hollow Bog",
-    ground_type: 10,
-    distance: 9,
-    bends: 4
-  },
-  {
-    name: "Terracotta Hairpin Loop",
-    ground_type: 2,
-    distance: 5,
-    bends: 10
-  }
-];
-
-```
-
-#### Example course conditions
-```js
-const raceConditions = [
-  {
-    obstacle: 10, // Flat
-    weather: 2    // Dry
-  },
-  {
-    obstacle: 2,  // Puddles
-    weather: 6    // Rain
-  },
-  {
-    obstacle: 5,  // Uneven
-    weather: 9    // Windy
-  },
-  {
-    obstacle: 8,  // Loose
-    weather: 3    // Dry
-  },
-  {
-    obstacle: 3,  // Puddles
-    weather: 8    // Windy
-  },
-  {
-    obstacle: 6,  // Uneven
-    weather: 5    // Rain
-  }
-];
-```
-
-#### Race building
-```js
-// Pick the number of snails in the race (between 3 and 8)
-const snailCount = Math.floor(Math.random() * 6) + 3;
-
-// Select 1 object from an array
-const getRandomItem = (arr) => {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-
-//  Select x amount of objects from an array
-getRandomUniqueItems = (arr, count) => {
-  const copy = [...arr]; // don't mutate the original
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, count);
-}
-
-// Snails
-const selectedSnails = getRandomUniqueItems(snails, snailCount);
-
-// Course
-const selectedCourse = getRandomItem(courses)
-
-// raceConditions
-const selectedConditions = getRandomItem(raceConditions)
-
-const race = {
-    snails: selectedSnails,
-    course: selectedCourse,
-    conditions: selectedConditions
-}
-```
+Running styles should influence how the snail behaves during the simulation and how it uses its attributes.

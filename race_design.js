@@ -1,3 +1,5 @@
+const readline = require("node:readline/promises");
+
 const snails = [
   {
     name: "Turbo Escargot",
@@ -463,12 +465,19 @@ const selectedCourse = getRandomItem(courses)
 const selectedConditions = getRandomItem(raceConditions)
 // console.log(selectedConditions)
 
+// Produces true 60% of the time
+const stableAuction = Math.random() < 0.6;
+
+const stableEnhancement = Math.floor(Math.random() * 5) + 1;
+
 const race = {
     snails: selectedSnails,
     course: selectedCourse,
-    conditions: selectedConditions
+    conditions: selectedConditions,
+    stableAuction: stableAuction,
+    stableEnhancement: stableEnhancement
 }
-// console.log(race)
+console.log(race)
 
 // Define the ground types
 const groundTypes = {
@@ -561,11 +570,6 @@ const calculateSuitability = (snail, race) => {
 }
 
 
-// Get suitability for each racing snail:
-race.snails.forEach(snail => {
-  snail.suitability = calculateSuitability(snail, race);
-});
-
 // Convert suitability scores into relative win probabilities and decimal odds.
 const ODDS_TEMPERATURE = 12; // Lower values make the favorites stronger.
 const BOOKMAKER_MARGIN = 0.08; // Set to 0 for fair odds.
@@ -588,20 +592,6 @@ const assignOdds = (snails) => {
   });
 };
 
-assignOdds(race.snails);
-
-// Display the snail suitabilities and odds.
-race.snails
-  .sort((a, b) => b.suitability - a.suitability)
-  .forEach(snail => {
-    console.log(
-      `${snail.name}: ${snail.suitability}% | ` +
-      `${(snail.winProbability * 100).toFixed(1)}% chance | ` +
-      `${snail.odds} decimal odds`
-    );
-  });
-
-
 const pickWinner = (snails) => {
   let draw = Math.random();
 
@@ -614,7 +604,106 @@ const pickWinner = (snails) => {
   return snails[snails.length - 1];
 };
 
-const winner = pickWinner(race.snails);
-console.log(`Race winner: ${winner.name}`);
+const runRace = (race, heading) => {
+  race.snails.forEach(snail => {
+    snail.suitability = calculateSuitability(snail, race);
+  });
+  assignOdds(race.snails);
 
-// stable aution next
+  console.log(`\n${heading}`);
+  [...race.snails]
+    .sort((a, b) => b.suitability - a.suitability)
+    .forEach(snail => {
+      console.log(
+        `${snail.name}: ${snail.suitability}% | ` +
+        `${(snail.winProbability * 100).toFixed(1)}% chance | ` +
+        `${snail.odds} decimal odds`
+      );
+    });
+
+  const winner = pickWinner(race.snails);
+  console.log(`Race winner: ${winner.name}`);
+  return winner;
+};
+
+const enhancementStats = [
+  { key: "speed", label: "Speed" },
+  { key: "stamina", label: "Stamina" },
+  { key: "accel", label: "Acceleration" },
+  { key: "agility", label: "Agility" },
+  { key: "temp", label: "Temperament" }
+];
+
+const askForNumber = async (rl, prompt, max) => {
+  while (true) {
+    const choice = Number(await rl.question(prompt));
+    if (Number.isInteger(choice) && choice >= 1 && choice <= max) {
+      return choice - 1;
+    }
+    console.log(`Enter a number between 1 and ${max}.`);
+  }
+};
+
+const main = async () => {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout
+  });
+
+  try {
+    runRace(race, "Before stable enhancement");
+
+    if (!race.stableAuction) {
+      console.log("\nNo stable auction this race.");
+      return;
+    }
+
+    console.log(
+      `\nStable auction! Choose a snail to receive +${race.stableEnhancement}.`
+    );
+
+    const eligibleSnails = [...race.snails]
+      .sort((a, b) => b.suitability - a.suitability);
+
+    eligibleSnails.forEach((snail, index) => {
+      console.log(`${index + 1}. ${snail.name}`);
+    });
+
+    const snailIndex = await askForNumber(
+      rl,
+      "Choose a snail number: ",
+      eligibleSnails.length
+    );
+    const chosenSnail = eligibleSnails[snailIndex];
+    const availableStats = enhancementStats;
+
+    console.log(`\nChoose a stat for ${chosenSnail.name}:`);
+    availableStats.forEach((stat, index) => {
+      console.log(`${index + 1}. ${stat.label} (currently ${chosenSnail[stat.key]})`);
+    });
+
+    const statIndex = await askForNumber(
+      rl,
+      "Choose a stat number: ",
+      availableStats.length
+    );
+    const chosenStat = availableStats[statIndex];
+    const oldValue = chosenSnail[chosenStat.key];
+    chosenSnail[chosenStat.key] = oldValue + race.stableEnhancement;
+    const increase = chosenSnail[chosenStat.key] - oldValue;
+
+    console.log(
+      `\n${chosenSnail.name}'s ${chosenStat.label} increased from ` +
+      `${oldValue} to ${chosenSnail[chosenStat.key]} (+${increase}).`
+    );
+
+    runRace(race, "After stable enhancement");
+  } finally {
+    rl.close();
+  }
+};
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
