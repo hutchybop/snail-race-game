@@ -600,3 +600,21 @@ race.snails
       `${snail.odds} decimal odds`
     );
   });
+
+
+const pickWinner = (snails) => {
+  let draw = Math.random();
+
+  for (const snail of snails) {
+    draw -= snail.winProbability;
+    if (draw <= 0) return snail;
+  }
+
+  // Fallback for tiny floating-point rounding differences
+  return snails[snails.length - 1];
+};
+
+const winner = pickWinner(race.snails);
+console.log(`Race winner: ${winner.name}`);
+
+// stable aution next
