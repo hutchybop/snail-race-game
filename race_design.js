@@ -566,9 +566,36 @@ race.snails.forEach(snail => {
   snail.suitability = calculateSuitability(snail, race);
 });
 
-// Display the snail suitabilities
+// Convert suitability scores into relative win probabilities and decimal odds.
+const ODDS_TEMPERATURE = 12; // Lower values make the favorites stronger.
+const BOOKMAKER_MARGIN = 0.08; // Set to 0 for fair odds.
+
+const assignOdds = (snails) => {
+  const bestSuitability = Math.max(...snails.map(snail => snail.suitability));
+
+  const strengths = snails.map(snail =>
+    Math.exp((snail.suitability - bestSuitability) / ODDS_TEMPERATURE)
+  );
+  const totalStrength = strengths.reduce((sum, strength) => sum + strength, 0);
+
+  snails.forEach((snail, index) => {
+    const winProbability = strengths[index] / totalStrength;
+    const decimalOdds = 1 / (winProbability * (1 + BOOKMAKER_MARGIN));
+
+    snail.winProbability = winProbability;
+    snail.odds = Math.max(1.01, Math.round(decimalOdds * 100) / 100);
+  });
+};
+
+assignOdds(race.snails);
+
+// Display the snail suitabilities and odds.
 race.snails
   .sort((a, b) => b.suitability - a.suitability)
   .forEach(snail => {
-    console.log(`${snail.name}: ${snail.suitability}%`);
+    console.log(
+      `${snail.name}: ${snail.suitability}% | ` +
+      `${(snail.winProbability * 100).toFixed(1)}% chance | ` +
+      `${snail.odds.toFixed(2)} decimal odds`
+    );
   });
