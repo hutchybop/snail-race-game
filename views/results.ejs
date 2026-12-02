@@ -1,0 +1,51 @@
+<% layout("layouts/boilerplate") %>
+
+<!-- Results page shows podium + full finishing order from saved race result. -->
+<div class="container mt-3">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="mb-0">Race <%= raceNumber %> Results</h3>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <% top3.forEach((placing) => { %>
+          <div class="col-12 col-md-4 mb-2">
+            <div class="card h-100">
+              <div class="card-header">
+                <h5 class="mb-0"><%= placing.placeLabel %></h5>
+              </div>
+              <ul class="list-group list-group-flush">
+                <li class="list-group-item"><strong><%= placing.name %></strong></li>
+                <li class="list-group-item">Odds: <%= placing.odds.toFixed(1) %></li>
+              </ul>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container mt-3">
+  <div class="card">
+    <div class="card-header">
+      <h5 class="mb-0">Full Finishing Order</h5>
+    </div>
+    <ul class="list-group list-group-flush">
+      <% placements.forEach((placing) => { %>
+        <li class="list-group-item d-flex justify-content-between">
+          <span><%= placing.placeLabel %> - <%= placing.name %></span>
+          <span>Odds <%= placing.odds.toFixed(1) %></span>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</div>
+
+<div class="container mt-3">
+  <form action="/results/next" method="post">
+    <button type="submit" class="btn btn-<%= isFinalRace ? "danger" : "success" %>">
+      <%= isFinalRace ? "Finish Game" : "Next Race" %>
+    </button>
+  </form>
+</div>

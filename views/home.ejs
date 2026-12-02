@@ -1,5 +1,6 @@
 <% layout("layouts/boilerplate") %>
 
+<!-- Start/continue card for the single shared host game. -->
 <div class="container-fluid mt-3">
   <div class="row justify-content-center">
     <div class="col-12 col-lg-6">
@@ -15,9 +16,15 @@
           <p class="mb-0 mt-2">A simple race day game — start fresh or continue when available.</p>
         </div>
         <div class="card-body">
-          <a class="btn btn-success mb-2 d-none" href="#">Continue Game</a><br>
+          <% if (hasActiveGame) { %>
+            <a class="btn btn-success mb-2" href="<%= continuePath %>">
+              Continue Game (Race <%= currentRaceNumber %>)
+            </a><br>
+          <% } %>
           <div class="d-flex justify-content-center gap-2 flex-wrap">
-            <a class="btn btn-primary" href="/betting">Start New Game</a>
+            <form action="/game/start" method="post" class="d-inline">
+              <button type="submit" class="btn btn-primary">Start New Game</button>
+            </form>
             <a class="btn btn-outline-secondary" href="#">Scraper</a>
           </div>
         </div>
@@ -26,6 +33,7 @@
   </div>
 </div>
 
+<!-- Static rules and tips panel. -->
 <div class="container mt-3 mb-3">
   <div class="row">
     <div class="col-12 col-lg-6 mb-3 mb-lg-0">

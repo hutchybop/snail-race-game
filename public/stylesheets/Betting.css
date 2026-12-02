@@ -29,6 +29,7 @@
 }
 
 .odds-badge {
+  /* Keep compact labels so they fit on narrow runner cards. */
   font-size: 0.72rem;
   letter-spacing: 0.02em;
 }

@@ -1,6 +1,7 @@
 module.exports.errorHandler = (err, req, res, next) => {
   const statusCode = err.statusCode || 500;
 
+  // In production, hide raw 500 details; keep explicit 4xx messages.
   res.status(statusCode).render("error", {
     err: {
       message:

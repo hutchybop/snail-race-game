@@ -1,0 +1,22 @@
+<% layout("layouts/boilerplate") %>
+
+<!-- Temporary wiring page for the optional stable auction stage. -->
+<div class="container mt-3">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+      <div class="card text-center">
+        <div class="card-header">
+          <h3 class="mb-0">Stable Auction</h3>
+        </div>
+        <div class="card-body">
+          <p class="mb-2">Race <strong><%= raceNumber %></strong></p>
+          <p class="mb-3">Auction is active this round: +<strong><%= enhancement %></strong> stat boost.</p>
+          <p class="text-muted">Auction selection wiring can be added next. For now, continue to race.</p>
+          <form action="/auction/next" method="post" class="mt-3">
+            <button type="submit" class="btn btn-primary">Continue to Race</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

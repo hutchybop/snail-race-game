@@ -1,0 +1,42 @@
+<% layout("layouts/boilerplate") %>
+
+<!-- Simple placement view; later this will be replaced by Phaser visuals. -->
+<div class="container mt-2 mb-2">
+  <div class="card">
+    <div class="card-header">
+      <h5 class="mb-0">Race <%= raceNumber %> Placings</h5>
+    </div>
+    <div class="card-body d-flex flex-wrap gap-3">
+      <p class="mb-0">Course: <strong><%= course.name %></strong></p>
+      <p class="mb-0">Ground: <strong><%= course.groundType %></strong></p>
+      <p class="mb-0">Distance: <strong><%= course.distance %></strong></p>
+      <p class="mb-0">Bends: <strong><%= course.bends %></strong></p>
+      <p class="mb-0">Obstacles: <strong><%= conditions.obstacle %></strong></p>
+      <p class="mb-0">Weather: <strong><%= conditions.weather %></strong></p>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid">
+  <div class="row">
+    <% placements.forEach((placing) => { %>
+      <div class="col-12 col-md-6 col-xl-4 mb-2">
+        <div class="card h-100">
+          <div class="card-header">
+            <h4 class="mb-0"><%= placing.placeLabel %> Place</h4>
+          </div>
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item">Snail: <strong><%= placing.name %></strong></li>
+            <li class="list-group-item">Starting Odds: <strong><%= placing.odds.toFixed(1) %></strong></li>
+          </ul>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<div class="container mt-3">
+  <form action="/race/next" method="post">
+    <button type="submit" class="btn btn-primary">Continue to Results</button>
+  </form>
+</div>

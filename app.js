@@ -34,9 +34,18 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
 
-// Basic routes; game routes and models can be added later.
+// Main game flow routes (single shared host game).
 app.get("/", home.index);
+app.post("/game/start", home.startGame);
 app.get("/betting", home.betting);
+app.post("/betting/next", home.bettingNext);
+app.get("/auction", home.auction);
+app.post("/auction/next", home.auctionNext);
+app.get("/race", home.race);
+app.post("/race/next", home.raceNext);
+app.get("/results", home.results);
+app.post("/results/next", home.resultsNext);
+app.get("/finished", home.finished);
 app.get("/health", home.health);
 
 // Send unknown URLs through the shared error page.

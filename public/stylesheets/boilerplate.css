@@ -6,9 +6,11 @@ body {
 }
 
 .card-header {
+  /* Shared card header tint to match horse-racing style. */
   background-color: #cceeff;
 }
 
 li:nth-child(2n) {
+  /* Alternate row tint used across list groups. */
   background-color: #ffcccc;
 }
