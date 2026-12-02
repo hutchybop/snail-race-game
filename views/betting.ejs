@@ -38,8 +38,15 @@
             <li class="list-group-item">Acceleration: <%= snail.accel %></li>
             <li class="list-group-item">Agility: <%= snail.agility %></li>
             <li class="list-group-item">Temperament: <%= snail.temp %></li>
-            <li class="list-group-item">Preferred Ground Type: <%= snail.ground_suit %></li>
-            <li class="list-group-item">Odds: <%= snail.odds.toFixed(1) %></li>
+            <li class="list-group-item">Pref. Ground: <%= snail.ground_suit %></li>
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <span>Odds: <%= snail.odds.toFixed(1) %></span>
+              <% if (snail.oddsBadge) { %>
+                <span class="badge odds-badge odds-badge-<%= snail.oddsBadge.tone %>">
+                  <%= snail.oddsBadge.label %>
+                </span>
+              <% } %>
+            </li>
           </ul>
         </div>
       </div>

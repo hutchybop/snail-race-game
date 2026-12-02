@@ -150,6 +150,61 @@ const assignOdds = (snails) => {
   });
 };
 
+const getMedian = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+
+  if (sorted.length % 2 === 0) {
+    return (sorted[middle - 1] + sorted[middle]) / 2;
+  }
+  return sorted[middle];
+};
+
+const assignOddsBadges = (snails) => {
+  if (!snails.length) return;
+
+  const sortedUniqueOdds = [...new Set(snails.map((snail) => snail.odds))].sort(
+    (a, b) => a - b
+  );
+
+  const favoriteOdds = sortedUniqueOdds[0];
+  const secondFavoriteOdds = sortedUniqueOdds[1];
+  const favoriteCount = snails.filter((snail) => snail.odds === favoriteOdds).length;
+
+  const medianOdds = getMedian(snails.map((snail) => snail.odds));
+  const outlierThreshold = Math.max(10, medianOdds + 2);
+
+  snails.forEach((snail) => {
+    snail.oddsBadge = null;
+
+    if (snail.odds === favoriteOdds) {
+      snail.oddsBadge = {
+        label: favoriteCount > 1 ? "JOINT FAV" : "FAV",
+        tone: "fav",
+      };
+      return;
+    }
+
+    if (
+      typeof secondFavoriteOdds !== "undefined" &&
+      snail.odds === secondFavoriteOdds
+    ) {
+      snail.oddsBadge = {
+        label: "2ND FAV",
+        tone: "second",
+      };
+      return;
+    }
+
+    if (snail.odds >= outlierThreshold) {
+      snail.oddsBadge = {
+        label: "OUTLIER",
+        tone: "outlier",
+      };
+    }
+  });
+};
+
 module.exports.index = (req, res) => {
   res.render("home", {
     title: "Snail Race",
@@ -185,6 +240,7 @@ module.exports.betting = async (req, res) => {
     snail.suitability = calculateSuitability(snail, race);
   });
   assignOdds(selectedSnails);
+  assignOddsBadges(selectedSnails);
 
   res.render("betting", {
     title: "Betting | Snail Race",
