@@ -36,6 +36,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 // Basic routes; game routes and models can be added later.
 app.get("/", home.index);
+app.get("/betting", home.betting);
 app.get("/health", home.health);
 
 // Send unknown URLs through the shared error page.

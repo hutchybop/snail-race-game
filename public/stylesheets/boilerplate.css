@@ -1,4 +1,14 @@
 body {
+  /* Background image can be swapped in later */
   background-color: #f7f8f4;
   color: #26332c;
+  font-family: "Ubuntu", sans-serif;
+}
+
+.card-header {
+  background-color: #cceeff;
+}
+
+li:nth-child(2n) {
+  background-color: #ffcccc;
 }

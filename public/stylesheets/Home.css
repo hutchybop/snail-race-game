@@ -1,4 +1,6 @@
-h1 {
+#gameTitle,
+#tips,
+#rules {
   font-weight: 700;
 }
 
@@ -8,6 +10,6 @@ h1 {
   align-items: center;
 }
 
-.game-header-grid .badge {
+#gamesLeftBadge {
   justify-self: end;
 }

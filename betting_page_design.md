@@ -248,4 +248,5 @@ User should be shown all the snails racing:
 ## Other detail
 Should have buttons to progress to race and progress to result
 Leave buttons unhooked for now
+Should show race number - but this can be a placeholder for now
 
