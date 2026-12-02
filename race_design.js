@@ -477,7 +477,7 @@ const race = {
     stableAuction: stableAuction,
     stableEnhancement: stableEnhancement
 }
-console.log(race)
+// console.log(race)
 
 // Define the ground types
 const groundTypes = {

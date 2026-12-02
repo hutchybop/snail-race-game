@@ -5,7 +5,10 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "dev": "node --watch app.js"
+    "dev": "node --watch app.js",
+    "seed:snails": "node utils/db_seeding/seedSnails.js",
+    "seed:courses": "node utils/db_seeding/seedCourses.js",
+    "seed:conditions": "node utils/db_seeding/seedRaceConditions.js"
   },
   "engines": {
     "node": ">=20"

@@ -1,6 +1,66 @@
 <% layout("layouts/boilerplate") %>
 
-<section class="text-center py-5">
-  <h1>Snail Race</h1>
-  <p class="lead">The Express and MongoDB app foundation is ready.</p>
-</section>
+<div class="container-fluid mt-3">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+      <div class="card text-center">
+        <div class="card-header">
+          <div class="game-header-grid">
+            <span></span>
+            <h4 class="mb-0">Snail Racing Game</h4>
+          </div>
+          <p class="mb-0 mt-2">A simple race day game — start fresh or continue when available.</p>
+        </div>
+        <div class="card-body">
+          <a class="btn btn-success mb-2 d-none" href="#">Continue Game</a><br>
+          <div class="d-flex justify-content-center gap-2 flex-wrap">
+            <a class="btn btn-primary" href="#">Start New Game</a>
+            <a class="btn btn-outline-secondary" href="#">Race Tools</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container mt-3 mb-3">
+  <div class="row">
+    <div class="col-12 col-lg-6 mb-3 mb-lg-0">
+      <div class="card h-100">
+        <div class="card-header">
+          <h4 class="mb-0" id="rules">Rules</h4>
+        </div>
+        <div class="card-body">
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item">Each player starts with £100.00.</li>
+            <li class="list-group-item">There are 10 races in total.</li>
+            <li class="list-group-item">Minimum bet is £1.00 per race.</li>
+            <li class="list-group-item">Winnings are rounded to the nearest £1.00.</li>
+            <li class="list-group-item">Winning bets return stake + profit.</li>
+            <li class="list-group-item">Bet on as many snails as you like.</li>
+            <li class="list-group-item"><strong>Most money at the end wins.</strong></li>
+            <li class="list-group-item">Play fair — no peeking at results early.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <h4 class="mb-0" id="tips">Tips</h4>
+        </div>
+        <div class="card-body">
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item">Track snail number and lane each race.</li>
+            <li class="list-group-item">Compare form before placing bets.</li>
+            <li class="list-group-item">Don’t save all bets for the final race.</li>
+            <li class="list-group-item">Watch race distance and surface.</li>
+            <li class="list-group-item">Decimal odds: 3.5 means £3.50 return per £1.</li>
+            <li class="list-group-item">If no odds show, that runner may be withdrawn.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
