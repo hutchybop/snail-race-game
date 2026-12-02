@@ -41,6 +41,8 @@ app.get("/betting", home.betting);
 app.post("/betting/next", home.bettingNext);
 app.get("/auction", home.auction);
 app.post("/auction/next", home.auctionNext);
+app.get("/auction/result", home.auctionResult);
+app.post("/auction/result/next", home.auctionResultNext);
 app.get("/race", home.race);
 app.post("/race/next", home.raceNext);
 app.get("/results", home.results);

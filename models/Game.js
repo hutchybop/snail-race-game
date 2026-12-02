@@ -27,7 +27,7 @@ const GameSchema = new Schema(
     // Current screen/state in the round flow.
     currentStage: {
       type: String,
-      enum: ["betting", "auction", "race", "results", "finished"],
+      enum: ["betting", "auction", "auctionResult", "race", "results", "finished"],
       default: "betting",
       required: true,
     },

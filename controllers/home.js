@@ -9,6 +9,7 @@ const TOTAL_RACES = 10;
 const STAGE_PATHS = {
   betting: "/betting",
   auction: "/auction",
+  auctionResult: "/auction/result",
   race: "/race",
   results: "/results",
   finished: "/finished",
@@ -181,6 +182,12 @@ const BOOKMAKER_MARGIN = 0.08;
 const PLACING_PROBABILITY_GAMMA = 1.6;
 
 // Turn suitability into win probabilities + rounded display odds.
+const toDecimalOdds = (winProbability) => {
+  const decimalOdds = 1 / (winProbability * (1 + BOOKMAKER_MARGIN));
+  const oddsToNearestHalf = Math.round(decimalOdds * 2) / 2;
+  return Math.max(1.5, oddsToNearestHalf);
+};
+
 const assignOdds = (snails) => {
   const bestSuitability = Math.max(...snails.map((snail) => snail.suitability));
   const strengths = snails.map((snail) =>
@@ -190,11 +197,9 @@ const assignOdds = (snails) => {
 
   snails.forEach((snail, index) => {
     const winProbability = strengths[index] / totalStrength;
-    const decimalOdds = 1 / (winProbability * (1 + BOOKMAKER_MARGIN));
-    const oddsToNearestHalf = Math.round(decimalOdds * 2) / 2;
 
     snail.winProbability = winProbability;
-    snail.odds = Math.max(1.5, oddsToNearestHalf);
+    snail.odds = toDecimalOdds(winProbability);
   });
 };
 
@@ -301,7 +306,9 @@ const createPlacings = (snails) => {
       place,
       placeLabel: toOrdinal(place),
       name: placed.name,
-      odds: placed.odds,
+      odds: placed.startingOdds ?? placed.odds,
+      startingOdds: placed.startingOdds ?? placed.odds,
+      currentOdds: placed.currentOdds ?? placed.odds,
     });
 
     const removeIndex = remaining.findIndex((snail) => snail.name === placed.name);
@@ -334,6 +341,7 @@ const recalculateRaceAfterAuction = (race) => {
 
   race.snails.forEach((snail, index) => {
     snail.winProbability = strengths[index] / totalStrength;
+    snail.currentOdds = toDecimalOdds(snail.winProbability);
   });
 
   // Force race/results to regenerate using updated suitability/probabilities.
@@ -360,6 +368,7 @@ const getAuctionSummary = (race) => {
     type: "applied",
     enhancement: auction.enhancement,
     snailName: auction.selection.snailName,
+    statKey: auction.selection.statKey,
     statLabel,
     beforeValue: auction.selection.beforeValue,
     afterValue: auction.selection.afterValue,
@@ -435,6 +444,8 @@ const createRaceSnapshot = async (raceNumber) => {
       suitability: snail.suitability,
       winProbability: snail.winProbability,
       odds: snail.odds,
+      startingOdds: snail.odds,
+      currentOdds: snail.odds,
       oddsBadge: snail.oddsBadge,
     })),
     stableAuction: {
@@ -572,6 +583,7 @@ module.exports.auctionNext = async (req, res) => {
     currentRace.stableAuction.applied = true;
     currentRace.stableAuction.skipped = true;
     currentRace.stableAuction.selection = null;
+    game.currentStage = "race";
   } else {
     if (!validStatKeys.has(statKey)) {
       return res.redirect("/auction");
@@ -598,12 +610,49 @@ module.exports.auctionNext = async (req, res) => {
 
     // Re-run suitability/probability only; keep pre-auction betting odds frozen.
     recalculateRaceAfterAuction(currentRace);
+    game.currentStage = "auctionResult";
   }
 
-  game.currentStage = "race";
   game.markModified("races");
   await game.save();
 
+  res.redirect(getStagePath(game.currentStage));
+};
+
+module.exports.auctionResult = async (req, res) => {
+  // Auction-result page is only valid after an applied auction enhancement.
+  const game = await getGame();
+  if (!game) return res.redirect("/");
+  if (game.currentStage !== "auctionResult") {
+    return res.redirect(getStagePath(game.currentStage));
+  }
+
+  const currentRace = await ensureCurrentRace(game);
+  const auction = currentRace.stableAuction;
+  if (!auction?.appears || !auction.applied || auction.skipped || !auction.selection) {
+    game.currentStage = "race";
+    await game.save();
+    return res.redirect("/race");
+  }
+
+  res.render("auction_result", {
+    title: "Auction Result | Snail Race",
+    css_page: "Betting",
+    raceNumber: game.currentRaceNumber,
+    course: currentRace.course,
+    conditions: currentRace.conditions,
+    snails: currentRace.snails,
+    auctionSummary: getAuctionSummary(currentRace),
+  });
+};
+
+module.exports.auctionResultNext = async (req, res) => {
+  // Move from auction-result display into race stage.
+  const game = await getGame();
+  if (!game) return res.redirect("/");
+
+  game.currentStage = "race";
+  await game.save();
   res.redirect("/race");
 };
 
