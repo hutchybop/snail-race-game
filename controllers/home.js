@@ -14,6 +14,14 @@ const STAGE_PATHS = {
   finished: "/finished",
 };
 
+const AUCTION_STAT_OPTIONS = [
+  { key: "speed", label: "Speed" },
+  { key: "stamina", label: "Stamina" },
+  { key: "accel", label: "Acceleration" },
+  { key: "agility", label: "Agility" },
+  { key: "temp", label: "Temperament" },
+];
+
 // Return a single random item from an array.
 const getRandomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -164,11 +172,13 @@ const calculateSuitability = (snail, race) => {
 // Controls spread in win probabilities from suitability.
 // Lower temperature => favorites stronger. Higher => flatter field.
 const ODDS_TEMPERATURE = 12;
+
 // House edge used when converting probability to displayed decimal odds.
 // Set to 0 for "fair" odds.
 const BOOKMAKER_MARGIN = 0.08;
+
 // >1 makes stronger runners place higher more often.
-const PLACING_PROBABILITY_GAMMA = 1.65;
+const PLACING_PROBABILITY_GAMMA = 1.6;
 
 // Turn suitability into win probabilities + rounded display odds.
 const assignOdds = (snails) => {
@@ -302,6 +312,60 @@ const createPlacings = (snails) => {
   return placements;
 };
 
+const recalculateRaceAfterAuction = (race) => {
+  const courseInput = race?.course?.raw;
+  const conditionsInput = race?.conditions?.raw;
+  if (!courseInput || !conditionsInput) return;
+
+  const raceInput = {
+    course: courseInput,
+    conditions: conditionsInput,
+  };
+
+  race.snails.forEach((snail) => {
+    snail.suitability = calculateSuitability(snail, raceInput);
+  });
+
+  const bestSuitability = Math.max(...race.snails.map((snail) => snail.suitability));
+  const strengths = race.snails.map((snail) =>
+    Math.exp((snail.suitability - bestSuitability) / ODDS_TEMPERATURE)
+  );
+  const totalStrength = strengths.reduce((sum, strength) => sum + strength, 0);
+
+  race.snails.forEach((snail, index) => {
+    snail.winProbability = strengths[index] / totalStrength;
+  });
+
+  // Force race/results to regenerate using updated suitability/probabilities.
+  race.result = null;
+};
+
+const getAuctionSummary = (race) => {
+  const auction = race?.stableAuction;
+  if (!auction?.appears || !auction.applied) return null;
+
+  if (auction.skipped) {
+    return {
+      type: "skipped",
+      enhancement: auction.enhancement,
+    };
+  }
+
+  if (!auction.selection) return null;
+  const statLabel =
+    AUCTION_STAT_OPTIONS.find((option) => option.key === auction.selection.statKey)
+      ?.label || auction.selection.statKey;
+
+  return {
+    type: "applied",
+    enhancement: auction.enhancement,
+    snailName: auction.selection.snailName,
+    statLabel,
+    beforeValue: auction.selection.beforeValue,
+    afterValue: auction.selection.afterValue,
+  };
+};
+
 const createRaceSnapshot = async (raceNumber) => {
   // Build one race snapshot so betting/race/results stay in sync.
   const [courses, raceConditions, snails] = await Promise.all([
@@ -341,10 +405,19 @@ const createRaceSnapshot = async (raceNumber) => {
       groundType: getGroundTypeLabel(selectedCourse.ground_type),
       distance: getDistanceLabel(selectedCourse.distance),
       bends: getBendsLabel(selectedCourse.bends),
+      raw: {
+        ground_type: selectedCourse.ground_type,
+        distance: selectedCourse.distance,
+        bends: selectedCourse.bends,
+      },
     },
     conditions: {
       obstacle: getObstacleLabel(selectedConditions.obstacle),
       weather: getWeatherLabel(selectedConditions.weather),
+      raw: {
+        obstacle: selectedConditions.obstacle,
+        weather: selectedConditions.weather,
+      },
     },
     snails: selectedSnails.map((snail) => ({
       name: snail.name,
@@ -354,6 +427,11 @@ const createRaceSnapshot = async (raceNumber) => {
       agility: snail.agility,
       temp: snail.temp,
       ground_suit: snail.ground_suit,
+      firm: snail.firm,
+      good: snail.good,
+      soft: snail.soft,
+      heavy: snail.heavy,
+      muddy: snail.muddy,
       suitability: snail.suitability,
       winProbability: snail.winProbability,
       odds: snail.odds,
@@ -363,6 +441,8 @@ const createRaceSnapshot = async (raceNumber) => {
       appears: Math.random() < 0.6,
       enhancement: Math.floor(Math.random() * 5) + 1,
       applied: false,
+      skipped: false,
+      selection: null,
     },
     result: null,
   };
@@ -464,18 +544,60 @@ module.exports.auction = async (req, res) => {
     title: "Stable Auction | Snail Race",
     css_page: "Betting",
     raceNumber: game.currentRaceNumber,
+    course: currentRace.course,
+    conditions: currentRace.conditions,
+    snails: currentRace.snails,
     enhancement: currentRace.stableAuction.enhancement,
+    statOptions: AUCTION_STAT_OPTIONS,
   });
 };
 
 module.exports.auctionNext = async (req, res) => {
-  // Placeholder transition: mark auction handled, then continue to race.
+  // Auction input is host-entered after off-app bidding, with optional skip.
   const game = await getGame();
   if (!game) return res.redirect("/");
+  if (game.currentStage !== "auction") return res.redirect(getStagePath(game.currentStage));
 
   const currentRace = await ensureCurrentRace(game);
-  if (currentRace.stableAuction) {
+  if (!currentRace.stableAuction || !currentRace.stableAuction.appears) {
+    game.currentStage = "race";
+    await game.save();
+    return res.redirect("/race");
+  }
+
+  const { intent, snailName, statKey } = req.body;
+  const validStatKeys = new Set(AUCTION_STAT_OPTIONS.map((option) => option.key));
+
+  if (intent === "skip") {
     currentRace.stableAuction.applied = true;
+    currentRace.stableAuction.skipped = true;
+    currentRace.stableAuction.selection = null;
+  } else {
+    if (!validStatKeys.has(statKey)) {
+      return res.redirect("/auction");
+    }
+
+    const chosenSnail = currentRace.snails.find((snail) => snail.name === snailName);
+    if (!chosenSnail) {
+      return res.redirect("/auction");
+    }
+
+    const oldValue = Number(chosenSnail[statKey]);
+    const increase = Number(currentRace.stableAuction.enhancement);
+    const newValue = oldValue + increase;
+
+    chosenSnail[statKey] = newValue;
+    currentRace.stableAuction.applied = true;
+    currentRace.stableAuction.skipped = false;
+    currentRace.stableAuction.selection = {
+      snailName: chosenSnail.name,
+      statKey,
+      beforeValue: oldValue,
+      afterValue: newValue,
+    };
+
+    // Re-run suitability/probability only; keep pre-auction betting odds frozen.
+    recalculateRaceAfterAuction(currentRace);
   }
 
   game.currentStage = "race";
@@ -511,6 +633,7 @@ module.exports.race = async (req, res) => {
     course: currentRace.course,
     conditions: currentRace.conditions,
     placements: currentRace.result.placements,
+    auctionSummary: getAuctionSummary(currentRace),
   });
 };
 
@@ -549,6 +672,7 @@ module.exports.results = async (req, res) => {
     top3: currentRace.result.top3,
     placements: currentRace.result.placements,
     isFinalRace: game.currentRaceNumber >= game.totalRaces,
+    auctionSummary: getAuctionSummary(currentRace),
   });
 };
 

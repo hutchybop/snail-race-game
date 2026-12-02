@@ -1,5 +1,20 @@
 <% layout("layouts/boilerplate") %>
 
+<% if (auctionSummary) { %>
+  <div class="container mt-2">
+    <div class="alert alert-info mb-2">
+      <% if (auctionSummary.type === "applied") { %>
+        <strong>Stable Auction:</strong>
+        <%= auctionSummary.snailName %> had <%= auctionSummary.statLabel %> increased
+        from <%= auctionSummary.beforeValue %> to <%= auctionSummary.afterValue %>
+        (+<%= auctionSummary.enhancement %>).
+      <% } else { %>
+        <strong>Stable Auction:</strong> Skipped this race.
+      <% } %>
+    </div>
+  </div>
+<% } %>
+
 <!-- Simple placement view; later this will be replaced by Phaser visuals. -->
 <div class="container mt-2 mb-2">
   <div class="card">

@@ -1,22 +1,100 @@
 <% layout("layouts/boilerplate") %>
 
-<!-- Temporary wiring page for the optional stable auction stage. -->
-<div class="container mt-3">
-  <div class="row justify-content-center">
-    <div class="col-12 col-lg-8">
-      <div class="card text-center">
-        <div class="card-header">
-          <h3 class="mb-0">Stable Auction</h3>
+<div class="container mt-2 mb-2">
+  <div class="row">
+    <div class="col-12 p-0">
+      <div class="card">
+        <div class="card-header" id="raceInfoHeader">
+          <h5 id="raceTitle">Race Title: <span id="title"><%= course.name %> Snail Race</span></h5>
         </div>
-        <div class="card-body">
-          <p class="mb-2">Race <strong><%= raceNumber %></strong></p>
-          <p class="mb-3">Auction is active this round: +<strong><%= enhancement %></strong> stat boost.</p>
-          <p class="text-muted">Auction selection wiring can be added next. For now, continue to race.</p>
-          <form action="/auction/next" method="post" class="mt-3">
-            <button type="submit" class="btn btn-primary">Continue to Race</button>
-          </form>
+        <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2" id="raceInfoBody">
+          <p class="mt-0 mb-0">Game Race #: <span id="game_race_num"><%= raceNumber %></span></p>
+          <p class="mt-0 mb-0">Course: <span id="course"><%= course.name %></span></p>
+          <p class="mt-0 mb-0">Ground: <span id="ground"><%= course.groundType %></span></p>
+          <p class="mt-0 mb-0">Distance: <span id="distance"><%= course.distance %></span></p>
+          <p class="mt-0 mb-0">Bends: <span id="bends"><%= course.bends %></span></p>
+          <p class="mt-0 mb-0">Obstacles: <span id="obstacle"><%= conditions.obstacle %></span></p>
+          <p class="mt-0 mb-0">Weather: <span id="weather"><%= conditions.weather %></span></p>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="container mb-3">
+  <div class="alert alert-warning mb-0">
+    <strong>Stable Auction Active:</strong> Winning player can apply <strong>+<%= enhancement %></strong> to one visible stat (Speed, Stamina, Acceleration, Agility, Temperament), or skip auction.
+  </div>
+</div>
+
+<div class="container-fluid">
+  <div class="row">
+    <% snails.forEach((snail) => { %>
+      <div class="col-12 col-md-6 col-xl-3 mb-2">
+        <div class="card snail-card">
+          <div class="card-header">
+            <h4 class="d-inline">Snail: </h4>
+            <span class="snail-name"><%= snail.name %></span>
+          </div>
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item">Speed: <%= snail.speed %></li>
+            <li class="list-group-item">Stamina: <%= snail.stamina %></li>
+            <li class="list-group-item">Acceleration: <%= snail.accel %></li>
+            <li class="list-group-item">Agility: <%= snail.agility %></li>
+            <li class="list-group-item">Temperament: <%= snail.temp %></li>
+            <li class="list-group-item">Pref. Ground: <%= snail.ground_suit %></li>
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <span>Odds: <%= snail.odds.toFixed(1) %></span>
+              <% if (snail.oddsBadge) { %>
+                <span class="badge odds-badge odds-badge-<%= snail.oddsBadge.tone %>">
+                  <%= snail.oddsBadge.label %>
+                </span>
+              <% } %>
+            </li>
+          </ul>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<div class="container mt-3 mb-4">
+  <div class="card">
+    <div class="card-header">
+      <h5 class="mb-0">Apply Auction Enhancement</h5>
+    </div>
+    <div class="card-body">
+      <form action="/auction/next" method="post" class="row g-3 align-items-end">
+        <div class="col-12 col-md-5">
+          <label for="snailName" class="form-label">Choose Snail</label>
+          <select id="snailName" name="snailName" class="form-select" required>
+            <option value="" selected disabled>Select snail</option>
+            <% snails.forEach((snail) => { %>
+              <option value="<%= snail.name %>"><%= snail.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="statKey" class="form-label">Choose Stat</label>
+          <select id="statKey" name="statKey" class="form-select" required>
+            <option value="" selected disabled>Select stat</option>
+            <% statOptions.forEach((stat) => { %>
+              <option value="<%= stat.key %>"><%= stat.label %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-12 col-md-3">
+          <button type="submit" name="intent" value="apply" class="btn btn-primary w-100">
+            Apply +<%= enhancement %>
+          </button>
+        </div>
+      </form>
+
+      <form action="/auction/next" method="post" class="mt-3">
+        <button type="submit" name="intent" value="skip" class="btn btn-outline-secondary">
+          Skip Auction
+        </button>
+      </form>
     </div>
   </div>
 </div>
