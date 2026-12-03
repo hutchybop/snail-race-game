@@ -1,6 +1,11 @@
 body {
-  /* Background image can be swapped in later */
   background-color: #f7f8f4;
+  background-image: url("/images/snail_track.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  min-height: 100vh;
   color: #26332c;
   font-family: "Ubuntu", sans-serif;
 }
