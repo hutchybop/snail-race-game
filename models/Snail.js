@@ -10,6 +10,12 @@ const SnailSchema = new Schema(
       unique: true,
       trim: true,
     },
+    race_number: {
+      type: Number,
+      required: true,
+      min: 1,
+      unique: true,
+    },
     ground_suit: {
       type: String,
       required: true,

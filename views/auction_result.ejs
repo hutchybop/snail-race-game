@@ -32,51 +32,56 @@
       <% const isChosenSnail = auctionApplied && auctionApplied.snailName === snail.name; %>
       <div class="col-12 col-md-6 col-xl-3 mb-2">
         <div class="card snail-card">
-          <div class="card-header">
-            <h4 class="d-inline">Snail: </h4>
-            <span class="snail-name"><%= snail.name %></span>
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+              <h4 class="d-inline">Snail: </h4>
+              <span class="snail-name"><%= snail.name %></span>
+            </div>
+            <% if (Number.isFinite(snail.race_number)) { %>
+              <span class="snail-race-number">#<%= snail.race_number %></span>
+            <% } %>
           </div>
           <ul class="list-group list-group-flush">
             <li class="list-group-item">
               <% if (isChosenSnail && auctionApplied.statKey === "speed") { %>
-                <strong>Speed: <%= snail.speed %> (+<%= auctionApplied.enhancement %>)</strong>
+                <strong>Speed: <span class="stat-value"><%= snail.speed %> (+<%= auctionApplied.enhancement %>)</span></strong>
               <% } else { %>
-                Speed: <%= snail.speed %>
+                Speed: <span class="stat-value"><%= snail.speed %></span>
               <% } %>
             </li>
             <li class="list-group-item">
               <% if (isChosenSnail && auctionApplied.statKey === "stamina") { %>
-                <strong>Stamina: <%= snail.stamina %> (+<%= auctionApplied.enhancement %>)</strong>
+                <strong>Stamina: <span class="stat-value"><%= snail.stamina %> (+<%= auctionApplied.enhancement %>)</span></strong>
               <% } else { %>
-                Stamina: <%= snail.stamina %>
+                Stamina: <span class="stat-value"><%= snail.stamina %></span>
               <% } %>
             </li>
             <li class="list-group-item">
               <% if (isChosenSnail && auctionApplied.statKey === "accel") { %>
-                <strong>Acceleration: <%= snail.accel %> (+<%= auctionApplied.enhancement %>)</strong>
+                <strong>Acceleration: <span class="stat-value"><%= snail.accel %> (+<%= auctionApplied.enhancement %>)</span></strong>
               <% } else { %>
-                Acceleration: <%= snail.accel %>
+                Acceleration: <span class="stat-value"><%= snail.accel %></span>
               <% } %>
             </li>
             <li class="list-group-item">
               <% if (isChosenSnail && auctionApplied.statKey === "agility") { %>
-                <strong>Agility: <%= snail.agility %> (+<%= auctionApplied.enhancement %>)</strong>
+                <strong>Agility: <span class="stat-value"><%= snail.agility %> (+<%= auctionApplied.enhancement %>)</span></strong>
               <% } else { %>
-                Agility: <%= snail.agility %>
+                Agility: <span class="stat-value"><%= snail.agility %></span>
               <% } %>
             </li>
             <li class="list-group-item">
               <% if (isChosenSnail && auctionApplied.statKey === "temp") { %>
-                <strong>Temperament: <%= snail.temp %> (+<%= auctionApplied.enhancement %>)</strong>
+                <strong>Temperament: <span class="stat-value"><%= snail.temp %> (+<%= auctionApplied.enhancement %>)</span></strong>
               <% } else { %>
-                Temperament: <%= snail.temp %>
+                Temperament: <span class="stat-value"><%= snail.temp %></span>
               <% } %>
             </li>
-            <li class="list-group-item">Pref. Ground: <%= snail.ground_suit %></li>
+            <li class="list-group-item">Pref. Ground: <span class="stat-value"><%= snail.ground_suit %></span></li>
             <% const startOdds = snail.startingOdds ?? snail.odds; %>
             <% const nowOdds = snail.currentOdds ?? snail.odds; %>
             <li class="list-group-item">
-              Odds: <%= startOdds.toFixed(1) %><%= nowOdds !== startOdds ? ` (now ${nowOdds.toFixed(1)})` : "" %>
+              Odds: <span class="stat-value"><%= startOdds.toFixed(1) %><%= nowOdds !== startOdds ? ` (now ${nowOdds.toFixed(1)})` : "" %></span>
             </li>
           </ul>
         </div>

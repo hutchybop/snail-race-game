@@ -306,6 +306,7 @@ const createPlacings = (snails) => {
       place,
       placeLabel: toOrdinal(place),
       name: placed.name,
+      race_number: placed.race_number,
       odds: placed.startingOdds ?? placed.odds,
       startingOdds: placed.startingOdds ?? placed.odds,
       currentOdds: placed.currentOdds ?? placed.odds,
@@ -430,6 +431,7 @@ const createRaceSnapshot = async (raceNumber) => {
     },
     snails: selectedSnails.map((snail) => ({
       name: snail.name,
+      race_number: snail.race_number,
       speed: snail.speed,
       stamina: snail.stamina,
       accel: snail.accel,

@@ -1,13 +1,39 @@
+html,
 body {
   background-color: #f7f8f4;
-  background-image: url("/images/snail_track.png");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  min-height: 100%;
+}
+
+body {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
   color: #26332c;
   font-family: "Ubuntu", sans-serif;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("/images/snail_track.jpg");
+  background-repeat: no-repeat;
+}
+
+body::before {
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(8px) saturate(0.9) brightness(0.95);
+  transform: scale(1.03);
+}
+
+body::after {
+  z-index: -1;
+  background-size: contain;
+  background-position: right bottom;
 }
 
 .card-header {

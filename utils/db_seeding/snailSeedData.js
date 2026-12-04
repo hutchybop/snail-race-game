@@ -1,5 +1,5 @@
 // Seed data copied from race_design.js
-const snailSeedData = [
+const rawSnailSeedData = [
   {
     name: "Turbo Escargot",
     speed: 9,
@@ -365,5 +365,10 @@ const snailSeedData = [
     muddy: 10,
   },
 ];
+
+const snailSeedData = rawSnailSeedData.map((snail, index) => ({
+  ...snail,
+  race_number: index + 1,
+}));
 
 module.exports.snailSeedData = snailSeedData;

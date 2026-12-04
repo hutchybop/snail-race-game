@@ -44,8 +44,13 @@
             <h4 class="mb-0"><%= placing.placeLabel %> Place</h4>
           </div>
           <ul class="list-group list-group-flush">
-            <li class="list-group-item">Snail: <strong><%= placing.name %></strong></li>
-            <li class="list-group-item">Starting Odds: <strong><%= placing.odds.toFixed(1) %></strong></li>
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <span>Snail: <span class="stat-value"><%= placing.name %></span></span>
+              <% if (Number.isFinite(placing.race_number)) { %>
+                <span class="snail-race-number">#<%= placing.race_number %></span>
+              <% } %>
+            </li>
+            <li class="list-group-item">Starting Odds: <span class="stat-value"><%= placing.odds.toFixed(1) %></span></li>
           </ul>
         </div>
       </div>

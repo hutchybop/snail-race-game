@@ -13,6 +13,7 @@ Each file should export an array in this style:
 const snailSeedData = [
   {
     name: "Turbo Escargot",
+    race_number: 1,
     speed: 9,
     stamina: 5,
     accel: 9,
@@ -56,6 +57,7 @@ MONGODB=your_mongodb_password
 
 ```bash
 npm run seed:snails
+npm run seed:snail-race-numbers
 npm run seed:courses
 npm run seed:conditions
 ```
@@ -63,4 +65,6 @@ npm run seed:conditions
 ## Notes
 
 - Scripts use **upsert**, so running again updates existing records instead of creating duplicates.
+- `seed:snail-race-numbers` backfills `race_number` on any existing snail docs already in DB.
+- `race_number` is unique in DB, so duplicate race numbers are rejected.
 - If seeding fails, check `.env` and your seed data format first.
