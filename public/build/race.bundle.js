@@ -5732,23 +5732,23 @@
                       }
                       var emitFollowEvent = false;
                       if (follow && !this.panEffect.isRunning) {
-                        var lerp = this.lerp;
+                        var lerp2 = this.lerp;
                         var fx = follow.x - this.followOffset.x;
                         var fy = follow.y - this.followOffset.y;
                         if (deadzone) {
                           if (fx < deadzone.x) {
-                            sx = Linear(sx, sx - (deadzone.x - fx), lerp.x);
+                            sx = Linear(sx, sx - (deadzone.x - fx), lerp2.x);
                           } else if (fx > deadzone.right) {
-                            sx = Linear(sx, sx + (fx - deadzone.right), lerp.x);
+                            sx = Linear(sx, sx + (fx - deadzone.right), lerp2.x);
                           }
                           if (fy < deadzone.y) {
-                            sy = Linear(sy, sy - (deadzone.y - fy), lerp.y);
+                            sy = Linear(sy, sy - (deadzone.y - fy), lerp2.y);
                           } else if (fy > deadzone.bottom) {
-                            sy = Linear(sy, sy + (fy - deadzone.bottom), lerp.y);
+                            sy = Linear(sy, sy + (fy - deadzone.bottom), lerp2.y);
                           }
                         } else {
-                          sx = Linear(sx, fx - originX, lerp.x);
-                          sy = Linear(sy, fy - originY, lerp.y);
+                          sx = Linear(sx, fx - originX, lerp2.x);
+                          sy = Linear(sy, fy - originY, lerp2.y);
                         }
                         emitFollowEvent = true;
                       }
@@ -76136,14 +76136,14 @@
                 /***/
                 ((module2, __unused_webpack_exports, __webpack_require__2) => {
                   var MATH_CONST = __webpack_require__2(36383);
-                  var RotateTo = function(currentAngle, targetAngle, lerp) {
-                    if (lerp === void 0) {
-                      lerp = 0.05;
+                  var RotateTo = function(currentAngle, targetAngle, lerp2) {
+                    if (lerp2 === void 0) {
+                      lerp2 = 0.05;
                     }
                     if (currentAngle === targetAngle) {
                       return currentAngle;
                     }
-                    if (Math.abs(targetAngle - currentAngle) <= lerp || Math.abs(targetAngle - currentAngle) >= MATH_CONST.PI2 - lerp) {
+                    if (Math.abs(targetAngle - currentAngle) <= lerp2 || Math.abs(targetAngle - currentAngle) >= MATH_CONST.PI2 - lerp2) {
                       currentAngle = targetAngle;
                     } else {
                       if (Math.abs(targetAngle - currentAngle) > Math.PI) {
@@ -76154,9 +76154,9 @@
                         }
                       }
                       if (targetAngle > currentAngle) {
-                        currentAngle += lerp;
+                        currentAngle += lerp2;
                       } else if (targetAngle < currentAngle) {
-                        currentAngle -= lerp;
+                        currentAngle -= lerp2;
                       }
                     }
                     return currentAngle;
@@ -117588,8 +117588,8 @@
                 /***/
                 ((module2, __unused_webpack_exports, __webpack_require__2) => {
                   var Class = __webpack_require__2(83419);
-                  var Map = new Class({
-                    initialize: function Map2(elements) {
+                  var Map2 = new Class({
+                    initialize: function Map3(elements) {
                       this.entries = {};
                       this.size = 0;
                       this.setAll(elements);
@@ -117852,7 +117852,7 @@
                       return this;
                     }
                   });
-                  module2.exports = Map;
+                  module2.exports = Map2;
                 })
               ),
               /***/
@@ -139206,25 +139206,237 @@
 
   // src/race/scenes/RaceScene.js
   var import_phaser3 = __toESM(require_phaser());
+
+  // src/race/systems/motion-model.js
+  var DEFAULT_KEYFRAME_STEP_MS = 100;
+  var DEFAULT_STAT_INFLUENCE = 0.7;
+  var clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+  var lerp = (a, b, t) => a + (b - a) * t;
+  function hashSeedString(seedText) {
+    let hash = 2166136261;
+    for (let i = 0; i < seedText.length; i += 1) {
+      hash ^= seedText.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  }
+  function createSeededRng(seedText) {
+    let state = hashSeedString(seedText) || 1831565813;
+    return () => {
+      state = Math.imul(state ^ state >>> 15, state | 1);
+      state ^= state + Math.imul(state ^ state >>> 7, state | 61);
+      return ((state ^ state >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var toUnit = (value, min, max) => clamp((value - min) / (max - min), 0, 1);
+  function getGroundSuitabilityForCourse(snail, courseLabel) {
+    const key = String(courseLabel || "").toLowerCase();
+    return snail?.groundSuitability?.[key] ?? 5;
+  }
+  function createDeterministicEventWindow({ rng, finishTimeMs, startMin, startMax, durationMin, durationMax }) {
+    const safeFinishTimeMs = Math.max(1, finishTimeMs);
+    const startRatio = lerp(startMin, startMax, rng());
+    const durationRatio = lerp(durationMin, durationMax, rng());
+    const startMs = Math.round(safeFinishTimeMs * startRatio);
+    const endMs = Math.round(Math.min(safeFinishTimeMs, startMs + safeFinishTimeMs * durationRatio));
+    if (endMs <= startMs) return null;
+    return { startMs, endMs };
+  }
+  function createMotionEvents({ raceSeed, snail, finishPlanEntry }) {
+    const seeded = createSeededRng(`${raceSeed}:${snail.id}:events`);
+    const accelUnit = toUnit(snail.stats.accel, 1, 15);
+    const tempUnit = toUnit(snail.stats.temp, 1, 15);
+    const plannedEvents = finishPlanEntry?.events || {};
+    let surge = plannedEvents.surge || null;
+    if (!surge) {
+      const surgeChance = 0.2 + accelUnit * 0.4;
+      if (seeded() < surgeChance) {
+        surge = createDeterministicEventWindow({
+          rng: seeded,
+          finishTimeMs: finishPlanEntry.finishTimeMs,
+          startMin: 0.2,
+          startMax: 0.72,
+          durationMin: 0.06,
+          durationMax: 0.12
+        });
+      }
+    }
+    let stumble = plannedEvents.stumble || null;
+    if (!stumble) {
+      const stumbleChance = 0.1 + (1 - tempUnit) * 0.45;
+      if (seeded() < stumbleChance) {
+        stumble = createDeterministicEventWindow({
+          rng: seeded,
+          finishTimeMs: finishPlanEntry.finishTimeMs,
+          startMin: 0.25,
+          startMax: 0.85,
+          durationMin: 0.03,
+          durationMax: 0.08
+        });
+      }
+    }
+    return { surge, stumble };
+  }
+  function buildCurvePoints({ payload, snail, finishPlanEntry, statInfluence, keyframeStepMs }) {
+    const rng = createSeededRng(`${payload.raceSeed}:${snail.id}:curve`);
+    const finishTimeMs = finishPlanEntry.finishTimeMs;
+    const stepCount = Math.max(2, Math.ceil(finishTimeMs / keyframeStepMs));
+    const velocities = [];
+    const speedUnit = toUnit(snail.stats.speed, 1, 15);
+    const staminaUnit = toUnit(snail.stats.stamina, 1, 15);
+    const accelUnit = toUnit(snail.stats.accel, 1, 15);
+    const agilityUnit = toUnit(snail.stats.agility, 1, 15);
+    const tempUnit = toUnit(snail.stats.temp, 1, 15);
+    const bendsUnit = toUnit(payload.course.raw.bends, 1, 10);
+    const weatherUnit = toUnit(payload.conditions.raw.weather, 1, 10);
+    const obstacleUnit = toUnit(payload.conditions.raw.obstacle, 1, 10);
+    const suitabilityUnit = toUnit(
+      getGroundSuitabilityForCourse(snail, payload.course.labels.groundType),
+      1,
+      10
+    );
+    const events = createMotionEvents({ raceSeed: payload.raceSeed, snail, finishPlanEntry });
+    const wobbleIntensity = (1 - tempUnit) * 0.09;
+    for (let i = 0; i < stepCount; i += 1) {
+      const u = (i + 0.5) / stepCount;
+      const accelBurst = accelUnit * Math.exp(-Math.pow((u - 0.16) / 0.14, 2));
+      const lateFade = (1 - staminaUnit) * Math.pow(u, 2.2);
+      const bendRetention = agilityUnit * (1 - bendsUnit) * 0.8;
+      const suitabilityBoost = suitabilityUnit * 0.95;
+      const conditionDrag = (weatherUnit * 0.45 + obstacleUnit * 0.55) * (1 - suitabilityUnit * 0.35);
+      const paceBase = speedUnit * 0.5 + staminaUnit * 0.3 + accelUnit * 0.2;
+      let velocity = 1 + statInfluence * (0.65 * accelBurst + 0.5 * bendRetention + 0.55 * suitabilityBoost + 0.5 * paceBase) - statInfluence * (0.7 * lateFade + 0.5 * conditionDrag);
+      const tMs = Math.round(u * finishTimeMs);
+      if (events.surge && tMs >= events.surge.startMs && tMs <= events.surge.endMs) {
+        velocity *= 1.08 + accelUnit * 0.08;
+      }
+      if (events.stumble && tMs >= events.stumble.startMs && tMs <= events.stumble.endMs) {
+        velocity *= 0.76 + tempUnit * 0.1;
+      }
+      const jitter = (rng() * 2 - 1) * wobbleIntensity;
+      velocity += jitter;
+      velocities.push(Math.max(0.18, velocity));
+    }
+    const cumulative = [0];
+    for (let i = 0; i < velocities.length; i += 1) {
+      cumulative.push(cumulative[cumulative.length - 1] + velocities[i]);
+    }
+    const total = cumulative[cumulative.length - 1] || 1;
+    return {
+      points: cumulative.map((value) => value / total),
+      events
+    };
+  }
+  function sampleProgress(points, normalizedTime) {
+    if (normalizedTime <= 0) return 0;
+    if (normalizedTime >= 1) return 1;
+    const maxIndex = points.length - 1;
+    const scaled = normalizedTime * maxIndex;
+    const leftIndex = Math.floor(scaled);
+    const rightIndex = Math.min(maxIndex, leftIndex + 1);
+    const t = scaled - leftIndex;
+    return lerp(points[leftIndex], points[rightIndex], t);
+  }
+  function buildKeyframes({ payload, finishPlanEntry, points, keyframeStepMs }) {
+    const keyframes = [];
+    for (let t = 0; t <= payload.durationMs; t += keyframeStepMs) {
+      const normalized = clamp(t / finishPlanEntry.finishTimeMs, 0, 1);
+      keyframes.push({
+        t,
+        progress: sampleProgress(points, normalized)
+      });
+    }
+    if (keyframes[keyframes.length - 1]?.t !== payload.durationMs) {
+      keyframes.push({ t: payload.durationMs, progress: 1 });
+    }
+    return keyframes;
+  }
+  function getProgressAt(keyframes, elapsedMs) {
+    if (!Array.isArray(keyframes) || keyframes.length === 0) return 0;
+    if (elapsedMs <= keyframes[0].t) return keyframes[0].progress;
+    if (elapsedMs >= keyframes[keyframes.length - 1].t) return keyframes[keyframes.length - 1].progress;
+    const upperIndex = keyframes.findIndex((frame) => frame.t >= elapsedMs);
+    if (upperIndex <= 0) return keyframes[0].progress;
+    const lower = keyframes[upperIndex - 1];
+    const upper = keyframes[upperIndex];
+    const span = Math.max(upper.t - lower.t, 1);
+    const t = (elapsedMs - lower.t) / span;
+    return lerp(lower.progress, upper.progress, t);
+  }
+  function buildMotionTimeline(payload, options = {}) {
+    const keyframeStepMs = options.keyframeStepMs || DEFAULT_KEYFRAME_STEP_MS;
+    const statInfluence = clamp(
+      options.statInfluence ?? DEFAULT_STAT_INFLUENCE,
+      0,
+      1
+    );
+    const snailById = new Map(payload.snails.map((snail) => [snail.id, snail]));
+    const snails = payload.finishPlan.map((finishPlanEntry) => {
+      const snail = snailById.get(finishPlanEntry.snailId);
+      if (!snail) {
+        throw new Error(`Missing snail for finishPlan entry: ${finishPlanEntry.snailId}`);
+      }
+      const { points, events } = buildCurvePoints({
+        payload,
+        snail,
+        finishPlanEntry,
+        statInfluence,
+        keyframeStepMs
+      });
+      return {
+        snailId: finishPlanEntry.snailId,
+        lane: finishPlanEntry.lane,
+        finishTimeMs: finishPlanEntry.finishTimeMs,
+        events,
+        keyframes: buildKeyframes({
+          payload,
+          finishPlanEntry,
+          points,
+          keyframeStepMs
+        })
+      };
+    });
+    return {
+      durationMs: payload.durationMs,
+      keyframeStepMs,
+      statInfluence,
+      snails
+    };
+  }
+
+  // src/race/scenes/RaceScene.js
   var RaceScene = class extends import_phaser3.default.Scene {
     constructor() {
       super("RaceScene");
       this.trackGraphics = null;
       this.titleText = null;
+      this.trackBounds = null;
+      this.motionTimeline = null;
+      this.snailSprites = [];
+      this.isPaused = false;
+      this.raceClockMs = 0;
+      this.lastTickTime = 0;
     }
     create() {
+      this.payload = window.__SNAIL_RACE_ANIMATION_PAYLOAD__;
+      this.motionTimeline = buildMotionTimeline(this.payload);
       this.trackGraphics = this.add.graphics();
       this.drawShellTrack();
+      this.createSnailMarkers();
       this.scale.on("resize", this.drawShellTrack, this);
+      this.scale.on("resize", this.layoutSnailMarkers, this);
+      this.input.keyboard?.on("keydown-R", this.restartRace, this);
+      this.input.keyboard?.on("keydown-SPACE", this.togglePause, this);
     }
     drawShellTrack() {
       const { width, height } = this.scale;
-      const laneCount = 8;
+      const laneCount = Math.max(this.payload?.snails?.length || 0, 3);
       const top = height * 0.18;
       const bottom = height * 0.86;
       const left = width * 0.08;
       const right = width * 0.92;
       const laneGap = (bottom - top) / laneCount;
+      this.trackBounds = { top, bottom, left, right, laneGap, laneCount };
       this.trackGraphics.clear();
       this.trackGraphics.fillStyle(6857559, 1);
       this.trackGraphics.fillRect(0, height * 0.62, width, height * 0.38);
@@ -139239,16 +139451,88 @@
       this.trackGraphics.lineBetween(left + 14, top + 6, left + 14, bottom - 6);
       this.trackGraphics.lineBetween(right - 14, top + 6, right - 14, bottom - 6);
       this.trackGraphics.fillStyle(16777215, 0.95);
-      this.trackGraphics.fillRoundedRect(width * 0.5 - 230, height * 0.06, 460, 44, 18);
+      this.trackGraphics.fillRoundedRect(width * 0.5 - 260, height * 0.06, 520, 44, 18);
       if (!this.titleText) {
-        this.titleText = this.add.text(width * 0.5, height * 0.06 + 22, "Phaser Shell Ready (Phase 1)", {
+        this.titleText = this.add.text(width * 0.5, height * 0.06 + 22, `Race ${this.payload.raceNumber} \u2022 Phase 3 Motion Live`, {
           fontFamily: "Ubuntu, Arial, sans-serif",
-          fontSize: "22px",
+          fontSize: "20px",
           color: "#1f2937"
         }).setOrigin(0.5);
       } else {
         this.titleText.setPosition(width * 0.5, height * 0.06 + 22);
       }
+    }
+    createSnailMarkers() {
+      const snailById = new Map(this.payload.snails.map((snail) => [snail.id, snail]));
+      this.snailSprites = this.motionTimeline.snails.map((timelineEntry) => {
+        const snail = snailById.get(timelineEntry.snailId);
+        const container = this.add.container(0, 0);
+        const body = this.add.ellipse(0, 0, 36, 24, 9133302, 1).setStrokeStyle(2, 2042167, 0.75);
+        const shell = this.add.circle(-6, 0, 8, 16096779, 1).setStrokeStyle(2, 8138002, 0.6);
+        const label = this.add.text(0, -20, `${snail.raceNumber}`, {
+          fontFamily: "Ubuntu, Arial, sans-serif",
+          fontSize: "12px",
+          color: "#111827",
+          backgroundColor: "#ffffffcc",
+          padding: { x: 5, y: 2 }
+        }).setOrigin(0.5);
+        container.add([body, shell, label]);
+        return {
+          snailId: timelineEntry.snailId,
+          lane: timelineEntry.lane,
+          sprite: container,
+          keyframes: timelineEntry.keyframes
+        };
+      });
+      this.layoutSnailMarkers();
+    }
+    layoutSnailMarkers() {
+      if (!this.trackBounds) return;
+      const { left, right, top, laneGap } = this.trackBounds;
+      const startX = left + 26;
+      this.snailSprites.forEach((entry) => {
+        const laneIndex = Math.max(0, entry.lane - 1);
+        const y = top + laneGap * (laneIndex + 0.5);
+        entry.sprite.setPosition(startX, y);
+        entry.sprite.setScale(Math.max(0.8, Math.min(1.1, (right - left) / 860)));
+      });
+    }
+    togglePause() {
+      this.isPaused = !this.isPaused;
+    }
+    restartRace() {
+      this.raceClockMs = 0;
+      this.lastTickTime = 0;
+      this.isPaused = false;
+      this.renderRaceAt(0);
+    }
+    renderRaceAt(elapsedMs) {
+      if (!this.trackBounds) return;
+      const { left, right, top, laneGap } = this.trackBounds;
+      const startX = left + 26;
+      const finishX = right - 26;
+      this.snailSprites.forEach((entry) => {
+        const progress = getProgressAt(entry.keyframes, elapsedMs);
+        const laneIndex = Math.max(0, entry.lane - 1);
+        const yBase = top + laneGap * (laneIndex + 0.5);
+        const wobble = Math.sin(elapsedMs / 120 * Math.PI * 2 + laneIndex) * 1.5;
+        const x = import_phaser3.default.Math.Linear(startX, finishX, progress);
+        entry.sprite.setPosition(x, yBase + wobble);
+        entry.sprite.setRotation(Math.sin(elapsedMs / 220 * Math.PI * 2 + laneIndex) * Math.PI / 120);
+      });
+    }
+    update(time) {
+      if (!this.lastTickTime) {
+        this.lastTickTime = time;
+        this.renderRaceAt(this.raceClockMs);
+        return;
+      }
+      const deltaMs = Math.max(0, time - this.lastTickTime);
+      this.lastTickTime = time;
+      if (!this.isPaused) {
+        this.raceClockMs = Math.min(this.motionTimeline.durationMs, this.raceClockMs + deltaMs);
+      }
+      this.renderRaceAt(this.raceClockMs);
     }
   };
 
@@ -139261,7 +139545,8 @@
   };
 
   // src/race/payload.js
-  var SUPPORTED_SCHEMA_VERSION = "1.0.0";
+  var SUPPORTED_SCHEMA_VERSION = "1.1.0";
+  var LOCKED_MIN_GAP_MS = 300;
   var VALID_DISTANCE_LABELS = /* @__PURE__ */ new Set(["Short", "Medium", "Long"]);
   var VALID_WEATHER_LABELS = /* @__PURE__ */ new Set(["Dry", "Rain", "Windy"]);
   var VALID_OBSTACLE_LABELS = /* @__PURE__ */ new Set(["Puddles", "Uneven", "Loose", "Flat"]);
@@ -139323,6 +139608,9 @@
     }
     if (!isIntegerInRange(payload.durationMs, 5e3, 12e4)) {
       pushError(errors, "durationMs", "must be an integer between 5000 and 120000");
+    }
+    if (!hasText(payload.raceSeed)) {
+      pushError(errors, "raceSeed", "is required and must be a non-empty string");
     }
     if (!isObject(payload.course)) {
       pushError(errors, "course", "must be an object");
@@ -139466,11 +139754,80 @@
         }
       });
     }
+    const finishPlanBySnailId = /* @__PURE__ */ new Map();
+    if (!Array.isArray(payload.finishPlan)) {
+      pushError(errors, "finishPlan", "must be an array");
+    } else {
+      if (Array.isArray(payload.snails) && payload.finishPlan.length !== payload.snails.length) {
+        pushError(errors, "finishPlan", "must include exactly one entry per snail");
+      }
+      payload.finishPlan.forEach((entry, index) => {
+        const basePath = `finishPlan[${index}]`;
+        if (!isObject(entry)) {
+          pushError(errors, basePath, "must be an object");
+          return;
+        }
+        if (!hasText(entry.snailId)) {
+          pushError(errors, `${basePath}.snailId`, "is required");
+        } else if (!snailIds.has(entry.snailId)) {
+          pushError(errors, `${basePath}.snailId`, "must reference a known snail id");
+        } else if (finishPlanBySnailId.has(entry.snailId)) {
+          pushError(errors, `${basePath}.snailId`, "must be unique");
+        } else {
+          finishPlanBySnailId.set(entry.snailId, entry);
+        }
+        if (!isIntegerInRange(entry.lane, 1, 8)) {
+          pushError(errors, `${basePath}.lane`, "must be an integer between 1 and 8");
+        }
+        if (!isIntegerInRange(entry.finishTimeMs, 1, payload.durationMs)) {
+          pushError(errors, `${basePath}.finishTimeMs`, "must be an integer within durationMs");
+        }
+        if (entry.events !== void 0 && entry.events !== null) {
+          if (!isObject(entry.events)) {
+            pushError(errors, `${basePath}.events`, "must be an object when provided");
+          } else {
+            ["surge", "stumble"].forEach((eventKey) => {
+              const eventWindow = entry.events[eventKey];
+              if (eventWindow === null || eventWindow === void 0) return;
+              if (!isObject(eventWindow)) {
+                pushError(errors, `${basePath}.events.${eventKey}`, "must be an object or null");
+                return;
+              }
+              if (!isIntegerInRange(eventWindow.startMs, 0, payload.durationMs)) {
+                pushError(
+                  errors,
+                  `${basePath}.events.${eventKey}.startMs`,
+                  "must be an integer within durationMs"
+                );
+              }
+              if (!isIntegerInRange(eventWindow.endMs, 0, payload.durationMs)) {
+                pushError(
+                  errors,
+                  `${basePath}.events.${eventKey}.endMs`,
+                  "must be an integer within durationMs"
+                );
+              } else if (eventWindow.endMs <= eventWindow.startMs) {
+                pushError(errors, `${basePath}.events.${eventKey}`, "endMs must be greater than startMs");
+              }
+            });
+          }
+        }
+      });
+    }
     if (!isObject(payload.outcome)) {
       pushError(errors, "outcome", "must be an object");
     } else {
       if (payload.outcome.authoritativeSource !== "server-placements") {
         pushError(errors, "outcome.authoritativeSource", 'must equal "server-placements"');
+      }
+      if (!isIntegerInRange(payload.outcome.minGapMs, 1, payload.durationMs)) {
+        pushError(errors, "outcome.minGapMs", "must be an integer within durationMs");
+      } else if (payload.outcome.minGapMs !== LOCKED_MIN_GAP_MS) {
+        pushError(
+          errors,
+          "outcome.minGapMs",
+          `must equal locked value ${LOCKED_MIN_GAP_MS}`
+        );
       }
       const places = /* @__PURE__ */ new Set();
       const placementSnailIds = /* @__PURE__ */ new Set();
@@ -139516,6 +139873,37 @@
           }
           if (!isIntegerInRange(placement.finishAtMs, 1, payload.durationMs)) {
             pushError(errors, `${basePath}.finishAtMs`, "must be an integer within durationMs");
+          }
+        });
+        const orderedPlacements = [...payload.outcome.placements].sort((a, b) => a.place - b.place);
+        let previousFinishTime = null;
+        orderedPlacements.forEach((placement, index) => {
+          const basePath = `outcome.placements[place=${placement.place}]`;
+          const finishPlanEntry = finishPlanBySnailId.get(placement.snailId);
+          if (!finishPlanEntry) {
+            pushError(errors, `${basePath}.snailId`, "must have a matching finishPlan entry");
+            return;
+          }
+          if (placement.finishAtMs !== finishPlanEntry.finishTimeMs) {
+            pushError(
+              errors,
+              `${basePath}.finishAtMs`,
+              "must match finishPlan.finishTimeMs for the same snail"
+            );
+          }
+          if (previousFinishTime !== null) {
+            const gap = placement.finishAtMs - previousFinishTime;
+            if (gap < payload.outcome.minGapMs) {
+              pushError(
+                errors,
+                `${basePath}.finishAtMs`,
+                `must be at least ${payload.outcome.minGapMs}ms after the previous place`
+              );
+            }
+          }
+          previousFinishTime = placement.finishAtMs;
+          if (index > 0 && placement.finishAtMs <= orderedPlacements[index - 1].finishAtMs) {
+            pushError(errors, `${basePath}.finishAtMs`, "must strictly increase with place order");
           }
         });
       }

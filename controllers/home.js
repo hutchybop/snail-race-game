@@ -2,6 +2,7 @@ const { Course } = require("../models/Course");
 const { RaceCondition } = require("../models/RaceCondition");
 const { Snail } = require("../models/Snail");
 const { Game } = require("../models/Game");
+const { createHash } = require("node:crypto");
 
 // Game length for a full host session.
 const TOTAL_RACES = 10;
@@ -23,7 +24,8 @@ const AUCTION_STAT_OPTIONS = [
   { key: "temp", label: "Temperament" },
 ];
 
-const ANIMATION_PAYLOAD_SCHEMA_VERSION = "1.0.0";
+const ANIMATION_PAYLOAD_SCHEMA_VERSION = "1.1.0";
+const ANIMATION_MIN_GAP_MS = 300;
 const DISTANCE_DURATION_MS = {
   Short: 20_000,
   Medium: 30_000,
@@ -397,22 +399,55 @@ const getSafeSnailId = (snail, index) => {
   return `snail-${toAssetSlug(snail.name)}-${index + 1}`;
 };
 
-const getFinishTimeline = (placements, durationMs) => {
+const getFinishTimeline = (placements, durationMs, minGapMs = ANIMATION_MIN_GAP_MS) => {
   const totalPlacings = placements.length;
-  const firstFinishAtMs = Math.round(durationMs * 0.78);
-  const availableWindowMs = Math.max(durationMs - firstFinishAtMs, 0);
-  const gapMs =
-    totalPlacings > 1 ? Math.max(Math.floor(availableWindowMs / (totalPlacings - 1)), 1) : 0;
+  if (totalPlacings === 0) return [];
+  if (totalPlacings === 1) {
+    return [{ ...placements[0], finishAtMs: Math.round(durationMs * 0.9) }];
+  }
 
-  return placements.map((placing, index) => ({
-    place: placing.place,
-    placeLabel: placing.placeLabel,
-    snailId: placing.snailId,
-    snailName: placing.snailName,
-    snailRaceNumber: placing.snailRaceNumber,
-    displayOddsDecimal: placing.displayOddsDecimal,
-    finishAtMs: Math.min(firstFinishAtMs + gapMs * index, durationMs),
-  }));
+  const targetWindowMs = Math.round(durationMs * 0.22);
+  const minimumWindowMs = minGapMs * (totalPlacings - 1);
+  const finishWindowMs = Math.max(targetWindowMs, minimumWindowMs);
+  const firstFinishAtMs = Math.max(1, durationMs - finishWindowMs);
+  const availableWindowMs = Math.max(durationMs - firstFinishAtMs, minimumWindowMs);
+  const baseGapMs = Math.floor(availableWindowMs / (totalPlacings - 1));
+  const remainderMs = availableWindowMs - baseGapMs * (totalPlacings - 1);
+
+  let elapsedGapMs = 0;
+  return placements.map((placing, index) => {
+    if (index > 0) {
+      const gapForThisPlacement = baseGapMs + (index <= remainderMs ? 1 : 0);
+      elapsedGapMs += gapForThisPlacement;
+    }
+
+    return {
+      place: placing.place,
+      placeLabel: placing.placeLabel,
+      snailId: placing.snailId,
+      snailName: placing.snailName,
+      snailRaceNumber: placing.snailRaceNumber,
+      displayOddsDecimal: placing.displayOddsDecimal,
+      finishAtMs: Math.min(firstFinishAtMs + elapsedGapMs, durationMs),
+    };
+  });
+};
+
+const buildRaceSeed = ({ raceNumber, course, conditions, placements }) => {
+  const seedMaterial = {
+    raceNumber,
+    courseName: course.name,
+    courseRaw: course.raw,
+    conditionsRaw: conditions.raw,
+    placements: [...placements]
+      .sort((a, b) => a.place - b.place)
+      .map((placement) => ({
+        place: placement.place,
+        snailId: placement.snailId,
+      })),
+  };
+
+  return createHash("sha256").update(JSON.stringify(seedMaterial)).digest("hex").slice(0, 16);
 };
 
 const buildAnimationPayload = ({ raceNumber, course, conditions, snails, placements }) => {
@@ -463,9 +498,33 @@ const buildAnimationPayload = ({ raceNumber, course, conditions, snails, placeme
     };
   });
 
+  const sortedPayloadPlacements = [...payloadPlacements].sort((a, b) => a.place - b.place);
+  const timelinePlacements = getFinishTimeline(
+    sortedPayloadPlacements,
+    durationMs,
+    ANIMATION_MIN_GAP_MS
+  );
+  const laneBySnailId = new Map(payloadSnails.map((snail, index) => [snail.id, index + 1]));
+  const finishPlan = timelinePlacements.map((placement) => ({
+    snailId: placement.snailId,
+    lane: laneBySnailId.get(placement.snailId) || 1,
+    finishTimeMs: placement.finishAtMs,
+    events: {
+      surge: null,
+      stumble: null,
+    },
+  }));
+  const raceSeed = buildRaceSeed({
+    raceNumber,
+    course,
+    conditions,
+    placements: timelinePlacements,
+  });
+
   return {
     schemaVersion: ANIMATION_PAYLOAD_SCHEMA_VERSION,
     raceNumber,
+    raceSeed,
     durationMs,
     course: {
       name: course.name,
@@ -499,9 +558,11 @@ const buildAnimationPayload = ({ raceNumber, course, conditions, snails, placeme
       },
     },
     snails: payloadSnails,
+    finishPlan,
     outcome: {
       authoritativeSource: "server-placements",
-      placements: getFinishTimeline(payloadPlacements, durationMs),
+      placements: timelinePlacements,
+      minGapMs: ANIMATION_MIN_GAP_MS,
     },
   };
 };

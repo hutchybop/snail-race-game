@@ -1,4 +1,5 @@
-const SUPPORTED_SCHEMA_VERSION = "1.0.0";
+const SUPPORTED_SCHEMA_VERSION = "1.1.0";
+const LOCKED_MIN_GAP_MS = 300;
 const VALID_DISTANCE_LABELS = new Set(["Short", "Medium", "Long"]);
 const VALID_WEATHER_LABELS = new Set(["Dry", "Rain", "Windy"]);
 const VALID_OBSTACLE_LABELS = new Set(["Puddles", "Uneven", "Loose", "Flat"]);
@@ -73,6 +74,10 @@ export function validateAnimationPayload(payload) {
 
   if (!isIntegerInRange(payload.durationMs, 5_000, 120_000)) {
     pushError(errors, "durationMs", "must be an integer between 5000 and 120000");
+  }
+
+  if (!hasText(payload.raceSeed)) {
+    pushError(errors, "raceSeed", "is required and must be a non-empty string");
   }
 
   if (!isObject(payload.course)) {
@@ -237,11 +242,90 @@ export function validateAnimationPayload(payload) {
     });
   }
 
+  const finishPlanBySnailId = new Map();
+  if (!Array.isArray(payload.finishPlan)) {
+    pushError(errors, "finishPlan", "must be an array");
+  } else {
+    if (Array.isArray(payload.snails) && payload.finishPlan.length !== payload.snails.length) {
+      pushError(errors, "finishPlan", "must include exactly one entry per snail");
+    }
+
+    payload.finishPlan.forEach((entry, index) => {
+      const basePath = `finishPlan[${index}]`;
+      if (!isObject(entry)) {
+        pushError(errors, basePath, "must be an object");
+        return;
+      }
+
+      if (!hasText(entry.snailId)) {
+        pushError(errors, `${basePath}.snailId`, "is required");
+      } else if (!snailIds.has(entry.snailId)) {
+        pushError(errors, `${basePath}.snailId`, "must reference a known snail id");
+      } else if (finishPlanBySnailId.has(entry.snailId)) {
+        pushError(errors, `${basePath}.snailId`, "must be unique");
+      } else {
+        finishPlanBySnailId.set(entry.snailId, entry);
+      }
+
+      if (!isIntegerInRange(entry.lane, 1, 8)) {
+        pushError(errors, `${basePath}.lane`, "must be an integer between 1 and 8");
+      }
+
+      if (!isIntegerInRange(entry.finishTimeMs, 1, payload.durationMs)) {
+        pushError(errors, `${basePath}.finishTimeMs`, "must be an integer within durationMs");
+      }
+
+      if (entry.events !== undefined && entry.events !== null) {
+        if (!isObject(entry.events)) {
+          pushError(errors, `${basePath}.events`, "must be an object when provided");
+        } else {
+          ["surge", "stumble"].forEach((eventKey) => {
+            const eventWindow = entry.events[eventKey];
+            if (eventWindow === null || eventWindow === undefined) return;
+
+            if (!isObject(eventWindow)) {
+              pushError(errors, `${basePath}.events.${eventKey}`, "must be an object or null");
+              return;
+            }
+
+            if (!isIntegerInRange(eventWindow.startMs, 0, payload.durationMs)) {
+              pushError(
+                errors,
+                `${basePath}.events.${eventKey}.startMs`,
+                "must be an integer within durationMs"
+              );
+            }
+
+            if (!isIntegerInRange(eventWindow.endMs, 0, payload.durationMs)) {
+              pushError(
+                errors,
+                `${basePath}.events.${eventKey}.endMs`,
+                "must be an integer within durationMs"
+              );
+            } else if (eventWindow.endMs <= eventWindow.startMs) {
+              pushError(errors, `${basePath}.events.${eventKey}`, "endMs must be greater than startMs");
+            }
+          });
+        }
+      }
+    });
+  }
+
   if (!isObject(payload.outcome)) {
     pushError(errors, "outcome", "must be an object");
   } else {
     if (payload.outcome.authoritativeSource !== "server-placements") {
       pushError(errors, "outcome.authoritativeSource", 'must equal "server-placements"');
+    }
+
+    if (!isIntegerInRange(payload.outcome.minGapMs, 1, payload.durationMs)) {
+      pushError(errors, "outcome.minGapMs", "must be an integer within durationMs");
+    } else if (payload.outcome.minGapMs !== LOCKED_MIN_GAP_MS) {
+      pushError(
+        errors,
+        "outcome.minGapMs",
+        `must equal locked value ${LOCKED_MIN_GAP_MS}`
+      );
     }
 
     const places = new Set();
@@ -296,6 +380,41 @@ export function validateAnimationPayload(payload) {
 
         if (!isIntegerInRange(placement.finishAtMs, 1, payload.durationMs)) {
           pushError(errors, `${basePath}.finishAtMs`, "must be an integer within durationMs");
+        }
+      });
+
+      const orderedPlacements = [...payload.outcome.placements].sort((a, b) => a.place - b.place);
+      let previousFinishTime = null;
+      orderedPlacements.forEach((placement, index) => {
+        const basePath = `outcome.placements[place=${placement.place}]`;
+        const finishPlanEntry = finishPlanBySnailId.get(placement.snailId);
+        if (!finishPlanEntry) {
+          pushError(errors, `${basePath}.snailId`, "must have a matching finishPlan entry");
+          return;
+        }
+
+        if (placement.finishAtMs !== finishPlanEntry.finishTimeMs) {
+          pushError(
+            errors,
+            `${basePath}.finishAtMs`,
+            "must match finishPlan.finishTimeMs for the same snail"
+          );
+        }
+
+        if (previousFinishTime !== null) {
+          const gap = placement.finishAtMs - previousFinishTime;
+          if (gap < payload.outcome.minGapMs) {
+            pushError(
+              errors,
+              `${basePath}.finishAtMs`,
+              `must be at least ${payload.outcome.minGapMs}ms after the previous place`
+            );
+          }
+        }
+        previousFinishTime = placement.finishAtMs;
+
+        if (index > 0 && placement.finishAtMs <= orderedPlacements[index - 1].finishAtMs) {
+          pushError(errors, `${basePath}.finishAtMs`, "must strictly increase with place order");
         }
       });
     }
