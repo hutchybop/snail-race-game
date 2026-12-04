@@ -26,6 +26,15 @@ This document is the implementation and design plan to deliver that step by step
 - Controls: **Play, Pause, Skip, Restart**
 - UI style: **Minimal icon controls**; track/race remains visual focus
 
+### Locked Motion Constants (Approved)
+
+- `minGapMs = 300`
+- Gap spread style: **moderate**
+- Max surges per snail: **1**
+- Max stumbles per snail: **1**
+- Stat influence strength: **0.7** (`0..1`)
+- Keyframe step: **100ms**
+
 ---
 
 ## Non-Negotiable Architecture Rules
@@ -40,6 +49,8 @@ This document is the implementation and design plan to deliver that step by step
    - Snail identity -> fixed snail art
    - Course identity/stat profile -> fixed course look template
    - Condition profile -> fixed obstacle/weather overlay style
+5. **Backend finish timing is authoritative.**
+   - Client motion must lock to persisted finish times and minimum gap rules.
 
 ---
 
@@ -83,16 +94,20 @@ design/
 The race page will output a serialized `animationPayload` object with only display/playback data:
 
 - `raceNumber`
+- `raceSeed`
 - `course`: `{ name, groundType, distance, bends, raw }`
 - `conditions`: `{ obstacle, weather, raw }`
 - `placements`: ordered finish list (authoritative)
+- `finishPlan`: per-snail finish timing + lane + optional event windows
 - `snails`: race entrants with identity + display stats (for motion flavor)
 
 ### Payload Rules
 
 - `placements` is the source of truth for finish order.
+- `finishPlan` is the source of truth for finish timing.
 - Motion system can use stats for pacing flavor but must not alter final order.
 - If payload is missing/invalid, show fallback UI (safe failure).
+- Full payload structure is versioned in `design/animation_payload_contract.md`.
 
 ---
 
@@ -121,6 +136,7 @@ The race page will output a serialized `animationPayload` object with only displ
 ## Race Motion Model (Stat-Driven, Outcome-Safe)
 
 This phase defines how snails *feel* like they race to stats while preserving the saved result.
+Locked details are documented in `design/phase2_motion_contract.md`.
 
 ## Motion Principles
 
@@ -129,7 +145,8 @@ This phase defines how snails *feel* like they race to stats while preserving th
    - snail stats (speed/stamina/accel/agility/temp + ground suitability)
    - course/condition context
    - personality modifiers (optional layer)
-3. Curves are time-warped so final crossing order matches `placements`.
+3. Curves are time-warped so finish timestamps match backend `finishPlan`.
+4. Mid-race overtakes are allowed.
 
 ### Timing
 
@@ -140,7 +157,8 @@ This phase defines how snails *feel* like they race to stats while preserving th
 
 ### Outcome Lock
 
-- Assign each placed snail a target finish timestamp based on placement and configurable gaps.
+- Backend persists each snail's target finish timestamp in `finishPlan`.
+- Enforce minimum adjacent finish gap (`minGapMs = 300`).
 - Generate stat-based curve shape first, then remap time to hit target finish timestamp.
 - This preserves expressive pacing (surges/slumps) without changing winners.
 
@@ -151,6 +169,7 @@ This phase defines how snails *feel* like they race to stats while preserving th
 - High `agility`: smoother bend speed retention
 - High ground suitability: fewer terrain penalties
 - High `temp`: less random wobble
+- Low `temp`: more stumble/wobble likelihood (limited and deterministic)
 
 ---
 
@@ -214,14 +233,17 @@ This phase defines how snails *feel* like they race to stats while preserving th
 - Formal contract documented in `design/animation_payload_contract.md`
 
 **Sign-off:** payload is stable and logged/inspectable.
+**Phase 2 Complete**
 
 ## Phase 3: Motion Model (Stat-Driven, Placement-Locked)
 
 - Implement `motion-model.js`
 - Deterministic replay seed per race snapshot
 - Distance-based total duration (20/30/40)
+- Enforce backend `finishPlan` timing and `minGapMs = 300`
+- Use fixed keyframe generation step (`100ms`)
 
-**Sign-off:** race feels stat-driven, finish order always matches placements.
+**Sign-off:** race feels stat-driven, allows overtakes, always matches placements, and respects minimum finish gap.
 
 ## Phase 4: Track Generator + Camera Fit
 

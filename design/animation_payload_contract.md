@@ -16,14 +16,15 @@ This document defines the formal contract between the Express backend and the Ph
 
 ## Current Schema Version
 
-- `schemaVersion`: `"1.0.0"`
+- `schemaVersion`: `"1.1.0"`
 
 ## Payload Shape
 
 ```json
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "raceNumber": 1,
+  "raceSeed": "race-1-course-2-cond-4",
   "durationMs": 30000,
   "course": {
     "name": "Course Name",
@@ -81,6 +82,17 @@ This document defines the formal contract between the Express backend and the Ph
       }
     }
   ],
+  "finishPlan": [
+    {
+      "snailId": "snail-12",
+      "lane": 1,
+      "finishTimeMs": 23400,
+      "events": {
+        "surge": { "startMs": 9100, "endMs": 10800 },
+        "stumble": null
+      }
+    }
+  ],
   "outcome": {
     "authoritativeSource": "server-placements",
     "placements": [
@@ -93,10 +105,17 @@ This document defines the formal contract between the Express backend and the Ph
         "displayOddsDecimal": 2.5,
         "finishAtMs": 23400
       }
-    ]
+    ],
+    "minGapMs": 300
   }
 }
 ```
+
+## Motion-Lock Additions (v1.1.0)
+
+- `raceSeed` is required for deterministic timeline generation.
+- `finishPlan` is required and is authoritative for per-snail finish timing.
+- `outcome.minGapMs` is required and currently locked to `300`.
 
 ## Validation Requirements (Client)
 
@@ -108,12 +127,18 @@ Client must validate before Phaser initialises:
 - Data types and numeric ranges:
   - course/condition raw values in `1..10`
   - `durationMs` in safe race range
-  - snail stat and suitability ranges
-  - placement timing within race duration
+   - snail stat and suitability ranges
+   - placement timing within race duration
+   - `finishPlan.finishTimeMs` within race duration
 - Unique identifiers:
   - snail IDs unique
   - snail race numbers unique
-  - placement places unique
-  - placement snail references unique and valid
+   - placement places unique
+   - placement snail references unique and valid
+   - finish plan snail references unique and valid
+- Timing integrity checks:
+  - `finishPlan` contains exactly one entry per racing snail
+  - placement order and finish timing order are consistent
+  - adjacent finishers respect `minGapMs`
 
 On validation failure, client must show fallback UI and not start Phaser.
