@@ -1,5 +1,6 @@
 <% layout("layouts/boilerplate") %>
 
+<!-- Optional recap banner to keep auction context visible on results screen. -->
 <% if (auctionSummary) { %>
   <div class="container mt-3">
     <div class="alert alert-info mb-0">
@@ -32,6 +33,7 @@
 
 <div class="container-fluid">
   <div class="row">
+    <!-- Podium view (top 3) with starting/current odds display. -->
     <% top3.forEach((placing) => { %>
       <% const startOdds = placing.startingOdds ?? placing.odds; %>
       <% const nowOdds = placing.currentOdds ?? placing.odds; %>
@@ -64,6 +66,7 @@
   </div>
 </div>
 
+<!-- Precompute winner odds values once for both UI and JS data attributes. -->
 <% const winningPlacing = placements && placements.length ? placements[0] : null; %>
 <% const winningStartOdds = winningPlacing ? winningPlacing.startingOdds ?? winningPlacing.odds : null; %>
 <% const winningCurrentOdds = winningPlacing ? winningPlacing.currentOdds ?? winningPlacing.odds : null; %>
@@ -87,6 +90,7 @@
               <% } %>
             </h4>
 
+            <!-- Data-* values are read by /public/javascripts/results.js -->
             <div
               id="returnsCalculator"
               data-starting-odds="<%= winningStartDisplay %>"
@@ -139,6 +143,7 @@
       <h5 class="mb-0">Full Finishing Order</h5>
     </div>
     <ul class="list-group list-group-flush">
+      <!-- Full order list keeps complete placings visible after podium summary. -->
       <% placements.forEach((placing) => { %>
         <% const startOdds = placing.startingOdds ?? placing.odds; %>
         <% const nowOdds = placing.currentOdds ?? placing.odds; %>
@@ -159,65 +164,3 @@
     </ul>
   </div>
 </div>
-
-<script>
-  (() => {
-    const calculator = document.getElementById("returnsCalculator");
-    if (!calculator) return;
-
-    const stakeInput = document.getElementById("returnsStake");
-    const calculateBtn = document.getElementById("returnsCalculateBtn");
-    const outputBox = document.getElementById("returnsOutputBox");
-    const returnsAmountEl = document.getElementById("returnsAmount");
-    const oddsTypeSelect = document.getElementById("returnsOddsType");
-
-    const startingOdds = Number(calculator.dataset.startingOdds);
-    const currentOddsRaw = calculator.dataset.currentOdds;
-    const currentOdds = Number(currentOddsRaw);
-    const hasDifferentCurrentOdds =
-      calculator.dataset.hasDifferentCurrentOdds === "true" &&
-      currentOddsRaw !== "" &&
-      Number.isFinite(currentOdds);
-
-    const getSelectedOdds = () => {
-      if (hasDifferentCurrentOdds && oddsTypeSelect && oddsTypeSelect.value === "current") {
-        return currentOdds;
-      }
-      return startingOdds;
-    };
-
-    const toCurrency = (value) => `£${value.toFixed(2)}`;
-
-    const calculateReturns = () => {
-      const stake = Number(stakeInput.value);
-      const odds = getSelectedOdds();
-
-      if (!Number.isFinite(stake) || stake <= 0 || !Number.isFinite(odds)) {
-        outputBox.classList.add("d-none");
-        return;
-      }
-
-      const calculated = stake * odds + stake;
-      const rounded = Math.round(calculated);
-
-      returnsAmountEl.textContent = toCurrency(rounded);
-      outputBox.classList.remove("d-none");
-    };
-
-    if (oddsTypeSelect) {
-      oddsTypeSelect.addEventListener("change", () => {
-        if (!outputBox.classList.contains("d-none")) {
-          calculateReturns();
-        }
-      });
-    }
-
-    stakeInput.addEventListener("input", () => {
-      if (!outputBox.classList.contains("d-none")) {
-        calculateReturns();
-      }
-    });
-
-    calculateBtn.addEventListener("click", calculateReturns);
-  })();
-</script>

@@ -1,3 +1,5 @@
+// Scratchpad script for manually inspecting suitability calculations on fixed input.
+// Kept outside runtime app flow as an ad-hoc local testing utility.
 // const snails = [
 //   {
 //     name: "Turbo Escargot",

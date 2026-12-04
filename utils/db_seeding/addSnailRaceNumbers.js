@@ -1,3 +1,4 @@
+// One-off maintenance script: backfill + enforce unique race_number on Snail docs.
 if (process.env.NODE_ENV !== "production") {
   require("dotenv").config();
 }
@@ -15,6 +16,7 @@ const dbUrl = [
   "?retryWrites=true&w=majority&appName=hutchyBop",
 ].join("");
 
+// Ensure schema-level uniqueness is also enforced at the MongoDB index level.
 const ensureUniqueRaceNumberIndex = async () => {
   const indexes = await Snail.collection.indexes();
   const raceNumberIndex = indexes.find(
@@ -41,6 +43,7 @@ const backfillRaceNumbers = async () => {
   await mongoose.connect(dbUrl);
   console.log("Database connected");
 
+  // Seed names are treated as source-of-truth when they match existing docs.
   const seedNameToNumber = new Map(
     snailSeedData.map((snail) => [snail.name, snail.race_number])
   );

@@ -1,3 +1,4 @@
+// Quick console utility to compare profile outputs against an "Original" baseline.
 const Original = {
   "Barnaby Shellby": 79.7,
   "Usain Slime": 75,

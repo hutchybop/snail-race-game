@@ -1,3 +1,4 @@
+// CLI seeding script: upserts all course records from courseSeedData.
 if (process.env.NODE_ENV !== "production") {
   require("dotenv").config();
 }

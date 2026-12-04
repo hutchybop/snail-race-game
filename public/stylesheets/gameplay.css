@@ -1,0 +1,13 @@
+/* Shared gameplay styles used by:
+   - views/betting.ejs
+   - views/auction.ejs
+   - views/auction_result.ejs
+   - views/race.ejs
+   - views/results.ejs
+   - views/finished.ejs
+*/
+/* Keep this as the single entry file; feature styles are split by concern below. */
+@import url("./gameplay/race-header.css");
+@import url("./gameplay/snail-cards.css");
+@import url("./gameplay/odds-badges.css");
+@import url("./gameplay/relationship-modal.css");

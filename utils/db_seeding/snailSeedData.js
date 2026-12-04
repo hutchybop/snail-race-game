@@ -366,6 +366,7 @@ const rawSnailSeedData = [
   },
 ];
 
+// Assign stable 1-based race numbers based on array order.
 const snailSeedData = rawSnailSeedData.map((snail, index) => ({
   ...snail,
   race_number: index + 1,

@@ -483,7 +483,7 @@ module.exports.index = async (req, res) => {
 
   res.render("home", {
     title: "Snail Race",
-    css_page: "Home",
+    css_page: "home",
     hasActiveGame,
     continuePath,
     currentRaceNumber: hasActiveGame ? game.currentRaceNumber : null,
@@ -514,7 +514,9 @@ module.exports.betting = async (req, res) => {
 
   res.render("betting", {
     title: "Betting | Snail Race",
-    css_page: "Betting",
+    css_page: "gameplay",
+    // Handles modal print button behavior.
+    js_page: "relationship-modal",
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,
@@ -555,7 +557,9 @@ module.exports.auction = async (req, res) => {
 
   res.render("auction", {
     title: "Stable Auction | Snail Race",
-    css_page: "Betting",
+    css_page: "gameplay",
+    // Handles modal print button behavior.
+    js_page: "relationship-modal",
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,
@@ -639,7 +643,9 @@ module.exports.auctionResult = async (req, res) => {
 
   res.render("auction_result", {
     title: "Auction Result | Snail Race",
-    css_page: "Betting",
+    css_page: "gameplay",
+    // Handles modal print button behavior.
+    js_page: "relationship-modal",
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,
@@ -679,7 +685,7 @@ module.exports.race = async (req, res) => {
 
   res.render("race", {
     title: "Race | Snail Race",
-    css_page: "Betting",
+    css_page: "gameplay",
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,
@@ -718,7 +724,9 @@ module.exports.results = async (req, res) => {
 
   res.render("results", {
     title: "Results | Snail Race",
-    css_page: "Betting",
+    css_page: "gameplay",
+    // Powers the returns calculator UI.
+    js_page: "results",
     raceNumber: game.currentRaceNumber,
     top3: currentRace.result.top3,
     placements: currentRace.result.placements,
@@ -755,7 +763,7 @@ module.exports.finished = async (req, res) => {
 
   res.render("finished", {
     title: "Game Finished | Snail Race",
-    css_page: "Betting",
+    css_page: "gameplay",
   });
 };
 

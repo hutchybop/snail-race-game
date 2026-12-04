@@ -1,3 +1,4 @@
+// Load local .env values in development only.
 if (process.env.NODE_ENV !== "production") {
   require("dotenv").config();
 }
@@ -15,7 +16,7 @@ const { errorHandler } = require("./utils/errorHandler");
 
 const app = express();
 
-// Connect to the same Atlas cluster/user convention as the older app-blog project.
+// Build Atlas connection string (shared convention used by app + seed scripts).
 const dbName = "snailRace";
 const dbUrl = [
   "mongodb+srv://hutch:",
@@ -34,7 +35,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
 
-// Main game flow routes (single shared host game).
+// Main game flow routes for the single shared host game document.
 app.get("/", home.index);
 app.post("/game/start", home.startGame);
 app.get("/betting", home.betting);

@@ -38,4 +38,5 @@ const courseSeedData = [
   },
 ];
 
+// Exported for both DB seeding and local simulation/testing utilities.
 module.exports.courseSeedData = courseSeedData;

@@ -1,4 +1,6 @@
+<% /* Shared modal partial used on betting/auction/auction_result pages. */ %>
 <%
+  // Characteristics-to-attributes lookup source for relationship badges.
   const relationshipGuide = [
     { characteristic: "Firm ground", attributes: ["Firm suitability", "Speed", "Acceleration"] },
     { characteristic: "Good ground", attributes: ["Good suitability", "Speed", "Acceleration"] },
@@ -21,14 +23,17 @@
     { characteristic: "Windy", attributes: ["Stamina", "Temperament"] },
   ];
 
+  // Build quick lookup map: "Firm ground" -> ["Firm suitability", ...]
   const byCharacteristic = relationshipGuide.reduce((memo, row) => {
     memo[row.characteristic] = row.attributes;
     return memo;
   }, {});
 
+  // View labels map to lookup keys (special-case "Straight").
   const bendsKey = course.bends === "Straight" ? "Straight" : `${course.bends} bends`;
   const bendsLabel = course.bends === "Straight" ? "Straight" : `${course.bends} bends`;
 
+  // Current race factors shown in the "Current Race Focus" panel.
   const raceFocus = [
     { label: `${course.groundType} ground`, key: `${course.groundType} ground` },
     { label: `${course.distance} distance`, key: `${course.distance} distance` },
@@ -51,7 +56,7 @@
             <strong>Course:</strong> <%= course.name %>
             • <strong>Race #:</strong> <%= raceNumber %>
           </p>
-          <button type="button" class="btn btn-outline-secondary btn-sm relationship-print-hide" onclick="window.print()">
+          <button type="button" class="btn btn-outline-secondary btn-sm relationship-print-hide" id="relationshipPrintBtn">
             Print card
           </button>
         </div>

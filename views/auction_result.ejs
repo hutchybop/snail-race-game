@@ -1,7 +1,9 @@
 <% layout("layouts/boilerplate") %>
 
+<!-- Convenience alias: only set when auction actually applied a stat increase. -->
 <% const auctionApplied = auctionSummary && auctionSummary.type === "applied" ? auctionSummary : null; %>
 
+<!-- Same race header block as betting/auction for context continuity. -->
 <div class="container mt-2 mb-2">
   <div class="row">
     <div class="col-12 p-0">
@@ -40,6 +42,7 @@
 
 <div class="container-fluid">
   <div class="row">
+    <!-- Shows updated stat values and highlights the selected stat/snail. -->
     <% snails.forEach((snail) => { %>
       <% const isChosenSnail = auctionApplied && auctionApplied.snailName === snail.name; %>
       <div class="col-12 col-md-6 col-xl-3 mb-2">

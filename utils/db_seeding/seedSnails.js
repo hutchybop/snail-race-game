@@ -1,3 +1,4 @@
+// CLI seeding script: upserts all snail records from snailSeedData.
 if (process.env.NODE_ENV !== "production") {
   require("dotenv").config();
 }

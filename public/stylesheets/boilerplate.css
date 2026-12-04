@@ -1,6 +1,7 @@
+/* Global base styles shared by every page. */
 body {
   background-color: #f7f8f4;
-  background-image: url("/images/snail_2.png");
+  background-image: url("/images/snail.png");
   background-size: cover;
   background-position: right bottom;
   background-repeat: no-repeat;

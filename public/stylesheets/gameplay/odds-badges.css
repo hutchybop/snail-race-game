@@ -1,0 +1,18 @@
+/* Compact odds badge styles for favorite/second/outlier labels. */
+.odds-badge {
+  /* Keep compact labels so they fit on narrow runner cards. */
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+.odds-badge-fav {
+  background-color: #1e7e34;
+}
+
+.odds-badge-second {
+  background-color: #0d6efd;
+}
+
+.odds-badge-outlier {
+  background-color: #6c757d;
+}

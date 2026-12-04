@@ -1,3 +1,4 @@
+// CLI seeding script: upserts race condition combinations (obstacle + weather).
 if (process.env.NODE_ENV !== "production") {
   require("dotenv").config();
 }
@@ -16,6 +17,7 @@ const dbUrl = [
   "?retryWrites=true&w=majority&appName=hutchyBop",
 ].join("");
 
+// Utility for readable logging output.
 const getConditionKey = (condition) => `${condition.obstacle}-${condition.weather}`;
 
 const seedRaceConditions = async () => {

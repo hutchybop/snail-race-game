@@ -1,5 +1,6 @@
 <% layout("layouts/boilerplate") %>
 
+<!-- Auction screen between betting and race for optional +stat enhancement. -->
 <div class="container mt-2 mb-2">
   <div class="row">
     <div class="col-12 p-0">
@@ -31,6 +32,7 @@
 
 <%- include("includes/relationship_modal") %>
 
+<!-- Explains the current auction bonus available this race. -->
 <div class="container mb-3">
   <div class="alert alert-warning mb-0">
     <strong>Stable Auction Active:</strong> Winning player can apply <strong>+<%= enhancement %></strong> to one visible stat (Speed, Stamina, Acceleration, Agility, Temperament), or skip auction.
@@ -39,6 +41,7 @@
 
 <div class="container-fluid">
   <div class="row">
+    <!-- Reuses the same snail card style as betting with pre-auction odds. -->
     <% snails.forEach((snail) => { %>
       <div class="col-12 col-md-6 col-xl-3 mb-2">
         <div class="card snail-card">
@@ -79,6 +82,7 @@
       <h5 class="mb-0">Apply Auction Enhancement</h5>
     </div>
     <div class="card-body">
+      <!-- Host applies enhancement by selecting one snail + one stat. -->
       <form action="/auction/next" method="post" class="row g-3 align-items-end">
         <div class="col-12 col-md-5">
           <label for="snailName" class="form-label">Choose Snail</label>
@@ -107,6 +111,7 @@
         </div>
       </form>
 
+      <!-- Skip keeps stats unchanged and continues to race. -->
       <form action="/auction/next" method="post" class="mt-3">
         <button type="submit" name="intent" value="skip" class="btn btn-outline-secondary">
           Skip Auction

@@ -1,3 +1,5 @@
+// Standalone terminal prototype for race logic and stable-auction experimentation.
+// Not used by the Express app at runtime; app logic lives in controllers/home.js.
 const readline = require("node:readline/promises");
 
 const snails = [

@@ -26,4 +26,5 @@ const raceConditionSeedData = [
   },
 ];
 
+// Exported for both DB seeding and local simulation/testing utilities.
 module.exports.raceConditionSeedData = raceConditionSeedData;
