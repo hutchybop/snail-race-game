@@ -5,7 +5,7 @@ This document locks the motion model rules before implementation. It defines how
 ## Status
 
 - **Approved**
-- **Implementation code: not started**
+- **Implementation status: aligned and implemented (Phase 2.1 + Phase 3)**
 
 ## Locked Constants
 

@@ -244,6 +244,15 @@ Locked details are documented in `design/phase2_motion_contract.md`.
 - Use fixed keyframe generation step (`100ms`)
 
 **Sign-off:** race feels stat-driven, allows overtakes, always matches placements, and respects minimum finish gap.
+**Phase 3 Complete**
+
+### Phase 3 Implementation Notes (Current State)
+
+- Motion timeline generation is implemented in `src/race/systems/motion-model.js`.
+- Race rendering consumes deterministic keyframes in `src/race/scenes/RaceScene.js`.
+- Payload contract for motion lock is enforced (`schemaVersion: 1.1.0`, `raceSeed`, `finishPlan`, `outcome.minGapMs`).
+- Keyboard controls currently implemented: `Space` (pause/resume), `R` (restart).
+- In-canvas icon controls and explicit `Skip` control remain planned UI work.
 
 ## Phase 4: Track Generator + Camera Fit
 
