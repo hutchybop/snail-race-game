@@ -1,0 +1,280 @@
+# Phaser Race Animation Design Plan
+
+## Purpose
+
+Build the race experience on `views/race.ejs` using **Phaser 3**, while keeping a strict separation between:
+
+- **Race simulation** (server-side, already implemented in `controllers/home.js`)
+- **Race animation** (client-side, visual playback only)
+
+This document is the implementation and design plan to deliver that step by step with user sign-off at each phase.
+
+---
+
+## Locked Decisions
+
+- Visual style: **Cartoon**
+- Camera/view: **Angled top-down**, whole track visible
+- Track type: **Point-to-point with curves** (not straight-only)
+- Lanes: **Fixed lanes**, support up to **8 snails**
+- Snail assets first: **individual transparent PNGs**
+- Build stack: **Phaser 3 + esbuild + npm scripts**
+- Duration by distance:
+  - Short: **20s**
+  - Medium: **30s**
+  - Long: **40s**
+- Controls: **Play, Pause, Skip, Restart**
+- UI style: **Minimal icon controls**; track/race remains visual focus
+
+---
+
+## Non-Negotiable Architecture Rules
+
+1. **Animation must not choose winners.**
+   - Finishing order always comes from persisted `race.result.placements`.
+2. **Simulation logic remains in server/controller.**
+   - Phaser reads payload and renders only.
+3. **Deterministic playback for a race snapshot.**
+   - Restart replays the same race timeline (unless explicitly changed later).
+4. **Every persistent game entity maps to persistent visuals.**
+   - Snail identity -> fixed snail art
+   - Course identity/stat profile -> fixed course look template
+   - Condition profile -> fixed obstacle/weather overlay style
+
+---
+
+## Proposed Folder Structure
+
+```txt
+src/
+  race/
+    index.js
+    config.js
+    payload.js
+    scenes/
+      BootScene.js
+      RaceScene.js
+      UIScene.js
+    systems/
+      track-generator.js
+      motion-model.js
+      playback.js
+      effects.js
+      camera-fit.js
+public/
+  build/
+    race.bundle.js
+  assets/
+    race/
+      snails/
+      courses/
+      conditions/
+      weather/
+      effects/
+      ui/
+design/
+  phaser_design.md
+```
+
+---
+
+## Data Contract (Server -> Race Page -> Phaser)
+
+The race page will output a serialized `animationPayload` object with only display/playback data:
+
+- `raceNumber`
+- `course`: `{ name, groundType, distance, bends, raw }`
+- `conditions`: `{ obstacle, weather, raw }`
+- `placements`: ordered finish list (authoritative)
+- `snails`: race entrants with identity + display stats (for motion flavor)
+
+### Payload Rules
+
+- `placements` is the source of truth for finish order.
+- Motion system can use stats for pacing flavor but must not alter final order.
+- If payload is missing/invalid, show fallback UI (safe failure).
+
+---
+
+## Visual Mapping Rules
+
+### Snails
+
+- Each snail gets a stable art key (from `race_number` or `name`).
+- Same snail always uses same base design across races.
+
+### Courses
+
+- Course look is composed from:
+  - Course identity (theme skin)
+  - `distance` (track length complexity/scale)
+  - `bends` (curve count/intensity)
+  - `groundType` (palette + texture)
+
+### Conditions
+
+- `obstacle` drives obstacle density/type (rocks/puddles/mud/uneven patches).
+- `weather` drives weather particle and lighting overlays.
+
+---
+
+## Race Motion Model (Stat-Driven, Outcome-Safe)
+
+This phase defines how snails *feel* like they race to stats while preserving the saved result.
+
+## Motion Principles
+
+1. Each snail gets a normalized progress curve `0 -> 1`.
+2. The curve is shaped by:
+   - snail stats (speed/stamina/accel/agility/temp + ground suitability)
+   - course/condition context
+   - personality modifiers (optional layer)
+3. Curves are time-warped so final crossing order matches `placements`.
+
+### Timing
+
+- Total race time by distance bucket:
+  - Short: 20s
+  - Medium: 30s
+  - Long: 40s
+
+### Outcome Lock
+
+- Assign each placed snail a target finish timestamp based on placement and configurable gaps.
+- Generate stat-based curve shape first, then remap time to hit target finish timestamp.
+- This preserves expressive pacing (surges/slumps) without changing winners.
+
+### Suggested Flavor Behaviors
+
+- High `accel`: stronger early burst
+- High `stamina`: less late fade
+- High `agility`: smoother bend speed retention
+- High ground suitability: fewer terrain penalties
+- High `temp`: less random wobble
+
+---
+
+## Camera and Layout (Angled Top-Down)
+
+- Render full track in viewport with dynamic fit.
+- For 3-8 lanes, scale/zoom to keep:
+  - start line
+  - active pack
+  - finish line
+  visible without harsh jumps.
+- Use a subtle cinematic follow bias, but never lose full-race readability.
+
+---
+
+## Controls and UX
+
+- In-canvas icon controls:
+  - Play
+  - Pause
+  - Skip (jump to end sequence)
+  - Restart (same deterministic replay)
+- Minimal visual weight, high contrast for readability.
+- Keyboard fallback (optional, later phase): space play/pause, `S` skip, `R` restart.
+
+---
+
+## Effects Scope
+
+### During race
+
+- Slime trails
+- Terrain splash/dust responses
+- Weather overlays (rain/sun/wind/cloud movement)
+
+### Finish
+
+- Winner highlight
+- Flags/confetti/celebration burst
+- Clear CTA to continue (`/race/next`)
+
+---
+
+## Phased Delivery + Sign-Off Gates
+
+## Phase 1: Build + Phaser Shell
+
+- Install Phaser + esbuild
+- Bundle race client code to `public/build/race.bundle.js`
+- Mount Phaser canvas in `views/race.ejs`
+- Full-screen race area in page
+
+**Sign-off:** shell renders reliably on refresh/navigation.
+**Phase 1 Complete**
+
+## Phase 2: Payload Contract
+
+- Inject `animationPayload` safely in `race.ejs`
+- Validate payload client-side
+- Fallback UI if payload missing/invalid
+
+**Sign-off:** payload is stable and logged/inspectable.
+
+## Phase 3: Motion Model (Stat-Driven, Placement-Locked)
+
+- Implement `motion-model.js`
+- Deterministic replay seed per race snapshot
+- Distance-based total duration (20/30/40)
+
+**Sign-off:** race feels stat-driven, finish order always matches placements.
+
+## Phase 4: Track Generator + Camera Fit
+
+- Point-to-point curved track generation
+- Fixed lanes up to 8
+- Dynamic camera fit rules
+
+**Sign-off:** whole track readable and visually varied by course stats.
+
+## Phase 5: Snails + Core Animation
+
+- Load transparent PNG snail assets
+- Lane-follow movement + orientation + baseline anim polish
+
+**Sign-off:** each snail has unique persistent design and readable motion.
+
+## Phase 6: Conditions + Weather + Mid-Race FX
+
+- Obstacles from condition profile
+- Weather particle systems/overlays
+- Slime/splash/dust effects
+
+**Sign-off:** effects improve atmosphere without obscuring race readability.
+
+## Phase 7: Finish Sequence + UI Integration
+
+- Winner/placement reveal
+- Celebration effects
+- Continue-to-results integration
+
+**Sign-off:** satisfying finish and clean stage transition.
+
+## Phase 8: Polish + Performance
+
+- Asset optimization
+- Mobile/laptop viewport checks
+- Final balancing of readability vs style intensity
+
+**Sign-off:** stable and smooth in target environments.
+
+---
+
+## Initial Technical Implementation Notes
+
+- Keep existing `race.ejs` placement cards hidden as temporary fallback until Phaser parity is approved.
+- Add npm scripts for race bundle build and watch mode.
+- Keep race-specific JS/CSS isolated to avoid side effects on betting/results pages.
+
+---
+
+## Future Extensions (Post-MVP)
+
+- Sprite sheets for richer snail animation cycles
+- Per-course handcrafted track templates (in addition to generated)
+- Optional dynamic camera modes
+- Accessibility overlays (high-contrast lanes/effects toggle)
+

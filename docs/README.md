@@ -1,0 +1,24 @@
+# Design Notes
+
+Simple working notes for this project. Add to this file as needed.
+
+## Local Run Commands
+
+- Dev server (watch mode): `nodemon`  
+  (Alternative: `npm run dev`)
+- Normal start: `node app.js`  
+  (Alternative: `npm start`)
+
+## Phaser Build Commands
+
+Phaser race code is bundled from `src/race/` to `public/build/race.bundle.js`.
+
+- Build once: `npm run build:race-client`
+- Watch + rebuild on changes: `npm run dev:race-client`
+
+## Recommended Workflow
+
+- If you only changed backend/EJS: run `nodemon` only.
+- If you changed Phaser files in `src/race/`: run both:
+  1. `nodemon`
+  2. `npm run dev:race-client`

@@ -1,0 +1,58 @@
+.race-phaser-breakout {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  min-height: 100dvh;
+  padding: 0;
+}
+
+.race-phaser-shell {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0;
+  border: 0;
+}
+
+.race-canvas-root {
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #b9e7ff 0%, #8fd3ff 45%, #79c16e 100%);
+}
+
+.race-canvas-root canvas {
+  display: block;
+}
+
+.race-shell-status {
+  position: absolute;
+  top: 3.75rem;
+  left: 0.75rem;
+  z-index: 5;
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: #fff;
+  background: rgba(31, 41, 55, 0.8);
+  pointer-events: none;
+}
+
+.race-overlay-topbar {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.race-overlay-title {
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #111827;
+  font-weight: 600;
+}

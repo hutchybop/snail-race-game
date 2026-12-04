@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
+    "build:race-client": "esbuild src/race/index.js --bundle --platform=browser --format=iife --outfile=public/build/race.bundle.js --sourcemap",
+    "dev:race-client": "npm run build:race-client -- --watch",
     "seed:snails": "node utils/db_seeding/seedSnails.js",
     "seed:snail-race-numbers": "node utils/db_seeding/addSnailRaceNumbers.js",
     "seed:courses": "node utils/db_seeding/seedCourses.js",
@@ -22,6 +24,8 @@
     "mongoose": "^9.2.3"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "esbuild": "^0.28.2",
+    "nodemon": "^3.1.14",
+    "phaser": "^3.90.0"
   }
 }
