@@ -15,41 +15,119 @@
   </div>
 <% } %>
 
-<!-- Results page shows podium + full finishing order from saved race result. -->
-<div class="container mt-3">
-  <div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <h3 class="mb-0">Race <%= raceNumber %> Results</h3>
-      <form action="/results/next" method="post" class="d-inline">
-        <button type="submit" class="btn btn-<%= isFinalRace ? "danger" : "success" %> btn-sm">
-          <%= isFinalRace ? "Finish Game" : "Next Race" %>
-        </button>
-      </form>
+<div class="container mt-2 mb-2">
+  <div class="row">
+    <div class="col-12 card p-0">
+      <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2" id="raceInfoHeader">
+        <h5 class="mb-0">Race <span id="game_race_num"><%= raceNumber %></span> Results</h5>
+        <form action="/results/next" method="post" class="d-inline">
+          <button type="submit" class="btn btn-<%= isFinalRace ? "danger" : "success" %> btn-sm">
+            <%= isFinalRace ? "Finish Game" : "Next Race" %>
+          </button>
+        </form>
+      </div>
     </div>
-    <div class="card-body">
-      <div class="row">
-        <% top3.forEach((placing) => { %>
-          <div class="col-12 col-md-4 mb-2">
-              <div class="card h-100">
-                <div class="card-header">
-                  <h5 class="mb-0"><%= placing.placeLabel %></h5>
-                </div>
-              <ul class="list-group list-group-flush">
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                  <strong><%= placing.name %></strong>
-                  <% if (Number.isFinite(placing.race_number)) { %>
-                    <span class="snail-race-number">#<%= placing.race_number %></span>
-                  <% } %>
-                </li>
-                <% const startOdds = placing.startingOdds ?? placing.odds; %>
-                <% const nowOdds = placing.currentOdds ?? placing.odds; %>
-                <li class="list-group-item">
-                  Odds: <span class="stat-value"><%= startOdds.toFixed(1) %><%= nowOdds !== startOdds ? ` (now ${nowOdds.toFixed(1)})` : "" %></span>
-                </li>
-              </ul>
-            </div>
+  </div>
+</div>
+
+<div class="container-fluid">
+  <div class="row">
+    <% top3.forEach((placing) => { %>
+      <% const startOdds = placing.startingOdds ?? placing.odds; %>
+      <% const nowOdds = placing.currentOdds ?? placing.odds; %>
+      <% const startOddsDisplay = Number(startOdds.toFixed(1)); %>
+      <% const nowOddsDisplay = Number(nowOdds.toFixed(1)); %>
+      <div class="col-12 col-md-4 mb-2">
+        <div class="card h-100">
+          <div class="card-header">
+            <h3 class="mb-0"><%= placing.placeLabel %> Position</h3>
           </div>
-        <% }) %>
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+              <h5 class="d-inline">Snail: </h5>
+              <span class="snail-name"><%= placing.name %></span>
+            </li>
+            <li class="list-group-item">
+              <h5 class="d-inline">Snail Number: </h5>
+              <span class="snail-name"><%= Number.isFinite(placing.race_number) ? `#${placing.race_number}` : "-" %></span>
+            </li>
+            <li class="list-group-item">
+              <h5 class="d-inline">Odds: </h5>
+              <span class="snail-name">
+                <%= startOddsDisplay.toFixed(1) %><%= nowOddsDisplay !== startOddsDisplay ? ` (now ${nowOddsDisplay.toFixed(1)})` : "" %>
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<% const winningPlacing = placements && placements.length ? placements[0] : null; %>
+<% const winningStartOdds = winningPlacing ? winningPlacing.startingOdds ?? winningPlacing.odds : null; %>
+<% const winningCurrentOdds = winningPlacing ? winningPlacing.currentOdds ?? winningPlacing.odds : null; %>
+<% const winningStartDisplay = Number.isFinite(winningStartOdds) ? Number(winningStartOdds.toFixed(1)) : null; %>
+<% const winningCurrentDisplay = Number.isFinite(winningCurrentOdds) ? Number(winningCurrentOdds.toFixed(1)) : null; %>
+<% const hasDifferentCurrentOdds = Number.isFinite(winningStartDisplay) && Number.isFinite(winningCurrentDisplay) && winningCurrentDisplay !== winningStartDisplay; %>
+
+<div class="container-fluid mt-3">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-6">
+      <div class="card text-center">
+        <div class="card-header">
+          <h3 class="mb-0">1st Position - Returns Calculator</h3>
+        </div>
+        <div class="card-body">
+          <% if (winningPlacing && Number.isFinite(winningStartDisplay)) { %>
+            <h4 class="mb-2">
+              <%= winningPlacing.name %>
+              <% if (Number.isFinite(winningPlacing.race_number)) { %>
+                <span class="snail-race-number">#<%= winningPlacing.race_number %></span>
+              <% } %>
+            </h4>
+
+            <div
+              id="returnsCalculator"
+              data-starting-odds="<%= winningStartDisplay %>"
+              data-current-odds="<%= hasDifferentCurrentOdds ? winningCurrentDisplay : "" %>"
+              data-has-different-current-odds="<%= hasDifferentCurrentOdds ? "true" : "false" %>"
+            >
+              <% if (hasDifferentCurrentOdds) { %>
+                <div class="mb-3">
+                  <label for="returnsOddsType" class="form-label">Odds to use</label>
+                  <select id="returnsOddsType" class="form-select">
+                    <option value="starting">Starting odds (<%= winningStartDisplay.toFixed(1) %>)</option>
+                    <option value="current">Current odds (<%= winningCurrentDisplay.toFixed(1) %>)</option>
+                  </select>
+                </div>
+              <% } else { %>
+                <p class="mb-3">Odds: <strong><%= winningStartDisplay.toFixed(1) %></strong> (starting)</p>
+              <% } %>
+
+              <div class="mb-3 mt-3">
+                <label for="returnsStake" class="form-label">Original stake (£)</label>
+                <input
+                  id="returnsStake"
+                  type="number"
+                  class="form-control"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Enter stake amount"
+                >
+              </div>
+
+              <button id="returnsCalculateBtn" type="button" class="btn btn-primary">Calculate Returns</button>
+
+              <div class="mt-3 p-3 border rounded bg-light d-none" id="returnsOutputBox">
+                <h5>Your Returns (to the nearest pound):</h5>
+                <p id="returnsAmount" class="fs-4 fw-bold mb-0">£0.00</p>
+              </div>
+            </div>
+          <% } else { %>
+            <p class="mb-0 text-muted">Returns calculator unavailable for this race.</p>
+          <% } %>
+        </div>
       </div>
     </div>
   </div>
@@ -64,6 +142,8 @@
       <% placements.forEach((placing) => { %>
         <% const startOdds = placing.startingOdds ?? placing.odds; %>
         <% const nowOdds = placing.currentOdds ?? placing.odds; %>
+        <% const startOddsDisplay = Number(startOdds.toFixed(1)); %>
+        <% const nowOddsDisplay = Number(nowOdds.toFixed(1)); %>
         <li class="list-group-item d-flex justify-content-between">
           <span>
             <%= placing.placeLabel %> - <span class="stat-value"><%= placing.name %></span>
@@ -72,10 +152,72 @@
             <% } %>
           </span>
           <span>
-            Odds: <span class="stat-value"><%= startOdds.toFixed(1) %><%= nowOdds !== startOdds ? ` (now ${nowOdds.toFixed(1)})` : "" %></span>
+            Odds: <span class="stat-value"><%= startOddsDisplay.toFixed(1) %><%= nowOddsDisplay !== startOddsDisplay ? ` (now ${nowOddsDisplay.toFixed(1)})` : "" %></span>
           </span>
         </li>
       <% }) %>
     </ul>
   </div>
 </div>
+
+<script>
+  (() => {
+    const calculator = document.getElementById("returnsCalculator");
+    if (!calculator) return;
+
+    const stakeInput = document.getElementById("returnsStake");
+    const calculateBtn = document.getElementById("returnsCalculateBtn");
+    const outputBox = document.getElementById("returnsOutputBox");
+    const returnsAmountEl = document.getElementById("returnsAmount");
+    const oddsTypeSelect = document.getElementById("returnsOddsType");
+
+    const startingOdds = Number(calculator.dataset.startingOdds);
+    const currentOddsRaw = calculator.dataset.currentOdds;
+    const currentOdds = Number(currentOddsRaw);
+    const hasDifferentCurrentOdds =
+      calculator.dataset.hasDifferentCurrentOdds === "true" &&
+      currentOddsRaw !== "" &&
+      Number.isFinite(currentOdds);
+
+    const getSelectedOdds = () => {
+      if (hasDifferentCurrentOdds && oddsTypeSelect && oddsTypeSelect.value === "current") {
+        return currentOdds;
+      }
+      return startingOdds;
+    };
+
+    const toCurrency = (value) => `£${value.toFixed(2)}`;
+
+    const calculateReturns = () => {
+      const stake = Number(stakeInput.value);
+      const odds = getSelectedOdds();
+
+      if (!Number.isFinite(stake) || stake <= 0 || !Number.isFinite(odds)) {
+        outputBox.classList.add("d-none");
+        return;
+      }
+
+      const calculated = stake * odds + stake;
+      const rounded = Math.round(calculated);
+
+      returnsAmountEl.textContent = toCurrency(rounded);
+      outputBox.classList.remove("d-none");
+    };
+
+    if (oddsTypeSelect) {
+      oddsTypeSelect.addEventListener("change", () => {
+        if (!outputBox.classList.contains("d-none")) {
+          calculateReturns();
+        }
+      });
+    }
+
+    stakeInput.addEventListener("input", () => {
+      if (!outputBox.classList.contains("d-none")) {
+        calculateReturns();
+      }
+    });
+
+    calculateBtn.addEventListener("click", calculateReturns);
+  })();
+</script>

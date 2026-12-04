@@ -51,3 +51,55 @@
 .odds-badge-outlier {
   background-color: #6c757d;
 }
+
+#snailCourseGuideModal .badge {
+  font-weight: 500;
+}
+
+#snailCourseGuideModal .modal-content {
+  color: #660000;
+}
+
+#snailCourseGuideModal .relationship-focus-pill,
+#snailCourseGuideModal .relationship-pill {
+  color: #660000;
+  /* background-color: #cceeff; */
+  background-color: #ffcccc;
+  border: 1px solid #17638a;
+}
+
+#snailCourseGuideModal .relationship-characteristic {
+  color: #660000;
+  font-weight: 600;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #snailCourseGuideModal,
+  #snailCourseGuideModal * {
+    visibility: visible !important;
+  }
+
+  #snailCourseGuideModal {
+    position: static !important;
+    display: block !important;
+  }
+
+  #snailCourseGuideModal .modal-dialog {
+    margin: 0;
+    max-width: 100%;
+  }
+
+  #snailCourseGuideModal .modal-content {
+    border: 0;
+    box-shadow: none;
+  }
+
+  #snailCourseGuideModal .btn-close,
+  .relationship-print-hide {
+    display: none !important;
+  }
+}

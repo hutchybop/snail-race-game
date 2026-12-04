@@ -1,0 +1,104 @@
+<%
+  const relationshipGuide = [
+    { characteristic: "Firm ground", attributes: ["Firm suitability", "Speed", "Acceleration"] },
+    { characteristic: "Good ground", attributes: ["Good suitability", "Speed", "Acceleration"] },
+    { characteristic: "Soft ground", attributes: ["Soft suitability", "Stamina"] },
+    { characteristic: "Heavy ground", attributes: ["Heavy suitability", "Stamina", "Agility"] },
+    { characteristic: "Muddy ground", attributes: ["Muddy suitability", "Stamina", "Agility"] },
+    { characteristic: "Short distance", attributes: ["Speed", "Acceleration"] },
+    { characteristic: "Medium distance", attributes: ["Speed", "Temperament"] },
+    { characteristic: "Long distance", attributes: ["Stamina", "Speed"] },
+    { characteristic: "Gentle bends", attributes: ["Speed", "Agility"] },
+    { characteristic: "Straight", attributes: ["Speed", "Acceleration"] },
+    { characteristic: "Multiple bends", attributes: ["Agility", "Stamina"] },
+    { characteristic: "Sharp bends", attributes: ["Agility"] },
+    { characteristic: "Puddles", attributes: ["Muddy suitability", "Agility"] },
+    { characteristic: "Uneven", attributes: ["Agility", "Stamina"] },
+    { characteristic: "Loose", attributes: ["Heavy suitability", "Agility"] },
+    { characteristic: "Flat", attributes: ["Speed", "Acceleration"] },
+    { characteristic: "Dry", attributes: ["Speed", "Temperament"] },
+    { characteristic: "Rain", attributes: ["Temperament", "Acceleration"] },
+    { characteristic: "Windy", attributes: ["Stamina", "Temperament"] },
+  ];
+
+  const byCharacteristic = relationshipGuide.reduce((memo, row) => {
+    memo[row.characteristic] = row.attributes;
+    return memo;
+  }, {});
+
+  const bendsKey = course.bends === "Straight" ? "Straight" : `${course.bends} bends`;
+  const bendsLabel = course.bends === "Straight" ? "Straight" : `${course.bends} bends`;
+
+  const raceFocus = [
+    { label: `${course.groundType} ground`, key: `${course.groundType} ground` },
+    { label: `${course.distance} distance`, key: `${course.distance} distance` },
+    { label: bendsLabel, key: bendsKey },
+    { label: `${conditions.obstacle}`, key: `${conditions.obstacle}` },
+    { label: `${conditions.weather}`, key: `${conditions.weather}` },
+  ];
+%>
+
+<div class="modal fade" id="snailCourseGuideModal" tabindex="-1" aria-labelledby="snailCourseGuideModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content relationship-print-card">
+      <div class="modal-header">
+        <h5 class="modal-title" id="snailCourseGuideModalLabel">Snail & Course Relationship Card</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <p class="mb-0">
+            <strong>Course:</strong> <%= course.name %>
+            • <strong>Race #:</strong> <%= raceNumber %>
+          </p>
+          <button type="button" class="btn btn-outline-secondary btn-sm relationship-print-hide" onclick="window.print()">
+            Print card
+          </button>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-header">
+            <strong>Current Race Focus</strong>
+          </div>
+          <div class="card-body">
+            <div class="row g-2">
+              <% raceFocus.forEach((item) => { %>
+                <div class="col-12 col-md-6">
+                  <div class="border rounded p-2 h-100">
+                    <div class="small text-muted mb-1"><%= item.label %></div>
+                    <div class="d-flex gap-1 flex-wrap">
+                      <% (byCharacteristic[item.key] || []).forEach((attribute) => { %>
+                        <span class="badge relationship-focus-pill"><%= attribute %></span>
+                      <% }) %>
+                    </div>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+        </div>
+
+        <!-- <div class="card relationship-dynamics-card">
+          <div class="card-header">
+            <strong>Racing Dynamics</strong>
+          </div>
+          <ul class="list-group list-group-flush">
+            <% relationshipGuide.forEach((row) => { %>
+              <li class="list-group-item">
+                <div class="relationship-characteristic mb-1"><%= row.characteristic %></div>
+                <div class="d-flex gap-1 flex-wrap">
+                  <% row.attributes.forEach((attribute) => { %>
+                    <span class="badge relationship-pill"><%= attribute %></span>
+                  <% }) %>
+                </div>
+              </li>
+            <% }) %>
+          </ul>
+        </div> -->
+      </div>
+      <div class="modal-footer relationship-print-hide">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
