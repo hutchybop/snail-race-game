@@ -30548,7 +30548,7 @@
                   var HasValue = __webpack_require__2(97022);
                   var IsPlainObject = __webpack_require__2(41212);
                   var Range = __webpack_require__2(88492);
-                  var Set = __webpack_require__2(35072);
+                  var Set2 = __webpack_require__2(35072);
                   var Sprite = __webpack_require__2(68287);
                   var Group = new Class({
                     Extends: EventEmitter,
@@ -30568,7 +30568,7 @@
                         children = null;
                       }
                       this.scene = scene;
-                      this.children = new Set();
+                      this.children = new Set2();
                       this.isParent = true;
                       this.type = "Group";
                       this.classType = GetFastValue(config, "classType", Sprite);
@@ -80774,7 +80774,7 @@
                   var body1OnLeft;
                   var body2OnLeft;
                   var overlap;
-                  var Set = function(b1, b2, ov) {
+                  var Set2 = function(b1, b2, ov) {
                     body1 = b1;
                     body2 = b2;
                     var v1 = body1.velocity.x;
@@ -80940,7 +80940,7 @@
                   module2.exports = {
                     BlockCheck,
                     Check,
-                    Set,
+                    Set: Set2,
                     Run,
                     RunImmovableBody1,
                     RunImmovableBody2
@@ -80968,7 +80968,7 @@
                   var body1OnTop;
                   var body2OnTop;
                   var overlap;
-                  var Set = function(b1, b2, ov) {
+                  var Set2 = function(b1, b2, ov) {
                     body1 = b1;
                     body2 = b2;
                     var v1 = body1.velocity.y;
@@ -81134,7 +81134,7 @@
                   module2.exports = {
                     BlockCheck,
                     Check,
-                    Set,
+                    Set: Set2,
                     Run,
                     RunImmovableBody1,
                     RunImmovableBody2
@@ -81916,7 +81916,7 @@
                   var SeparateTile = __webpack_require__2(40012);
                   var SeparateX = __webpack_require__2(14087);
                   var SeparateY = __webpack_require__2(89936);
-                  var Set = __webpack_require__2(35072);
+                  var Set2 = __webpack_require__2(35072);
                   var StaticBody = __webpack_require__2(72624);
                   var TileIntersectsBody = __webpack_require__2(2483);
                   var TransformMatrix = __webpack_require__2(61340);
@@ -81927,9 +81927,9 @@
                     initialize: function World2(scene, config) {
                       EventEmitter.call(this);
                       this.scene = scene;
-                      this.bodies = new Set();
-                      this.staticBodies = new Set();
-                      this.pendingDestroy = new Set();
+                      this.bodies = new Set2();
+                      this.staticBodies = new Set2();
+                      this.pendingDestroy = new Set2();
                       this.colliders = new ProcessQueue();
                       this.gravity = new Vector2(GetValue(config, "gravity.x", 0), GetValue(config, "gravity.y", 0));
                       this.bounds = new Rectangle(
@@ -118454,8 +118454,8 @@
                 /***/
                 ((module2, __unused_webpack_exports, __webpack_require__2) => {
                   var Class = __webpack_require__2(83419);
-                  var Set = new Class({
-                    initialize: function Set2(elements) {
+                  var Set2 = new Class({
+                    initialize: function Set3(elements) {
                       this.entries = [];
                       if (Array.isArray(elements)) {
                         for (var i = 0; i < elements.length; i++) {
@@ -118691,7 +118691,7 @@
                      * @return {Phaser.Structs.Set} A new Set containing all the values in this Set and the Set provided as an argument.
                      */
                     union: function(set) {
-                      var newSet = new Set();
+                      var newSet = new Set2();
                       set.entries.forEach(function(value) {
                         newSet.set(value);
                       });
@@ -118713,7 +118713,7 @@
                      * @return {Phaser.Structs.Set} The result of the intersection, as a new Set.
                      */
                     intersect: function(set) {
-                      var newSet = new Set();
+                      var newSet = new Set2();
                       this.entries.forEach(function(value) {
                         if (set.contains(value)) {
                           newSet.set(value);
@@ -118734,7 +118734,7 @@
                      * @return {Phaser.Structs.Set} A new Set containing all the values in this Set that are not also in the Set provided as an argument to this method.
                      */
                     difference: function(set) {
-                      var newSet = new Set();
+                      var newSet = new Set2();
                       this.entries.forEach(function(value) {
                         if (!set.contains(value)) {
                           newSet.set(value);
@@ -118764,7 +118764,7 @@
                       }
                     }
                   });
-                  module2.exports = Set;
+                  module2.exports = Set2;
                 })
               ),
               /***/
@@ -139260,8 +139260,304 @@
     }
   };
 
+  // src/race/payload.js
+  var SUPPORTED_SCHEMA_VERSION = "1.0.0";
+  var VALID_DISTANCE_LABELS = /* @__PURE__ */ new Set(["Short", "Medium", "Long"]);
+  var VALID_WEATHER_LABELS = /* @__PURE__ */ new Set(["Dry", "Rain", "Windy"]);
+  var VALID_OBSTACLE_LABELS = /* @__PURE__ */ new Set(["Puddles", "Uneven", "Loose", "Flat"]);
+  var VALID_GROUND_LABELS = /* @__PURE__ */ new Set(["Firm", "Good", "Soft", "Heavy", "Muddy"]);
+  var VALID_BEND_LABELS = /* @__PURE__ */ new Set(["Gentle", "Straight", "Multiple", "Sharp"]);
+  var isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  var isFiniteNumber = (value) => Number.isFinite(value);
+  var isIntegerInRange = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+  var hasText = (value) => typeof value === "string" && value.trim().length > 0;
+  var pushError = (errors, path, message) => {
+    errors.push(`${path}: ${message}`);
+  };
+  function readAnimationPayloadFromDom() {
+    const payloadNode = document.getElementById("animation-payload");
+    if (!payloadNode) {
+      return {
+        payload: null,
+        parseError: "Missing #animation-payload script node."
+      };
+    }
+    const raw = payloadNode.textContent || "";
+    if (!raw.trim()) {
+      return {
+        payload: null,
+        parseError: "Animation payload script is empty."
+      };
+    }
+    try {
+      return {
+        payload: JSON.parse(raw),
+        parseError: null
+      };
+    } catch (error) {
+      return {
+        payload: null,
+        parseError: `Animation payload JSON parse failed: ${error.message}`
+      };
+    }
+  }
+  function validateAnimationPayload(payload) {
+    const errors = [];
+    if (!isObject(payload)) {
+      return {
+        isValid: false,
+        errors: ["payload: must be an object"]
+      };
+    }
+    if (!hasText(payload.schemaVersion)) {
+      pushError(errors, "schemaVersion", "is required and must be a string");
+    } else if (payload.schemaVersion !== SUPPORTED_SCHEMA_VERSION) {
+      pushError(
+        errors,
+        "schemaVersion",
+        `unsupported version "${payload.schemaVersion}" (expected "${SUPPORTED_SCHEMA_VERSION}")`
+      );
+    }
+    if (!isIntegerInRange(payload.raceNumber, 1, 10)) {
+      pushError(errors, "raceNumber", "must be an integer between 1 and 10");
+    }
+    if (!isIntegerInRange(payload.durationMs, 5e3, 12e4)) {
+      pushError(errors, "durationMs", "must be an integer between 5000 and 120000");
+    }
+    if (!isObject(payload.course)) {
+      pushError(errors, "course", "must be an object");
+    } else {
+      if (!hasText(payload.course.name)) {
+        pushError(errors, "course.name", "is required");
+      }
+      if (!isObject(payload.course.labels)) {
+        pushError(errors, "course.labels", "must be an object");
+      } else {
+        if (!VALID_GROUND_LABELS.has(payload.course.labels.groundType)) {
+          pushError(errors, "course.labels.groundType", "must be a known ground type label");
+        }
+        if (!VALID_DISTANCE_LABELS.has(payload.course.labels.distance)) {
+          pushError(errors, "course.labels.distance", "must be Short, Medium, or Long");
+        }
+        if (!VALID_BEND_LABELS.has(payload.course.labels.bends)) {
+          pushError(errors, "course.labels.bends", "must be a known bends label");
+        }
+      }
+      if (!isObject(payload.course.raw)) {
+        pushError(errors, "course.raw", "must be an object");
+      } else {
+        if (!isIntegerInRange(payload.course.raw.groundType, 1, 10)) {
+          pushError(errors, "course.raw.groundType", "must be an integer between 1 and 10");
+        }
+        if (!isIntegerInRange(payload.course.raw.distance, 1, 10)) {
+          pushError(errors, "course.raw.distance", "must be an integer between 1 and 10");
+        }
+        if (!isIntegerInRange(payload.course.raw.bends, 1, 10)) {
+          pushError(errors, "course.raw.bends", "must be an integer between 1 and 10");
+        }
+      }
+      if (!isObject(payload.course.assets)) {
+        pushError(errors, "course.assets", "must be an object");
+      } else {
+        if (!hasText(payload.course.assets.trackThemeKey)) {
+          pushError(errors, "course.assets.trackThemeKey", "is required");
+        }
+        if (!hasText(payload.course.assets.groundTextureKey)) {
+          pushError(errors, "course.assets.groundTextureKey", "is required");
+        }
+      }
+    }
+    if (!isObject(payload.conditions)) {
+      pushError(errors, "conditions", "must be an object");
+    } else {
+      if (!isObject(payload.conditions.labels)) {
+        pushError(errors, "conditions.labels", "must be an object");
+      } else {
+        if (!VALID_OBSTACLE_LABELS.has(payload.conditions.labels.obstacle)) {
+          pushError(errors, "conditions.labels.obstacle", "must be a known obstacle label");
+        }
+        if (!VALID_WEATHER_LABELS.has(payload.conditions.labels.weather)) {
+          pushError(errors, "conditions.labels.weather", "must be Dry, Rain, or Windy");
+        }
+      }
+      if (!isObject(payload.conditions.raw)) {
+        pushError(errors, "conditions.raw", "must be an object");
+      } else {
+        if (!isIntegerInRange(payload.conditions.raw.obstacle, 1, 10)) {
+          pushError(errors, "conditions.raw.obstacle", "must be an integer between 1 and 10");
+        }
+        if (!isIntegerInRange(payload.conditions.raw.weather, 1, 10)) {
+          pushError(errors, "conditions.raw.weather", "must be an integer between 1 and 10");
+        }
+      }
+      if (!isObject(payload.conditions.assets)) {
+        pushError(errors, "conditions.assets", "must be an object");
+      } else {
+        if (!hasText(payload.conditions.assets.weatherEffectKey)) {
+          pushError(errors, "conditions.assets.weatherEffectKey", "is required");
+        }
+        if (!hasText(payload.conditions.assets.obstacleSetKey)) {
+          pushError(errors, "conditions.assets.obstacleSetKey", "is required");
+        }
+      }
+    }
+    const snailIds = /* @__PURE__ */ new Set();
+    const snailRaceNumbers = /* @__PURE__ */ new Set();
+    if (!Array.isArray(payload.snails)) {
+      pushError(errors, "snails", "must be an array");
+    } else {
+      if (payload.snails.length < 3 || payload.snails.length > 8) {
+        pushError(errors, "snails", "must include 3 to 8 entrants");
+      }
+      payload.snails.forEach((snail, index) => {
+        const basePath = `snails[${index}]`;
+        if (!isObject(snail)) {
+          pushError(errors, basePath, "must be an object");
+          return;
+        }
+        if (!hasText(snail.id)) {
+          pushError(errors, `${basePath}.id`, "is required");
+        } else if (snailIds.has(snail.id)) {
+          pushError(errors, `${basePath}.id`, "must be unique");
+        } else {
+          snailIds.add(snail.id);
+        }
+        if (!hasText(snail.name)) {
+          pushError(errors, `${basePath}.name`, "is required");
+        }
+        if (!Number.isInteger(snail.raceNumber) || snail.raceNumber < 1) {
+          pushError(errors, `${basePath}.raceNumber`, "must be a positive integer");
+        } else if (snailRaceNumbers.has(snail.raceNumber)) {
+          pushError(errors, `${basePath}.raceNumber`, "must be unique");
+        } else {
+          snailRaceNumbers.add(snail.raceNumber);
+        }
+        if (!isObject(snail.stats)) {
+          pushError(errors, `${basePath}.stats`, "must be an object");
+        } else {
+          ["speed", "stamina", "accel", "agility", "temp"].forEach((key) => {
+            if (!isFiniteNumber(snail.stats[key]) || snail.stats[key] < 1 || snail.stats[key] > 15) {
+              pushError(errors, `${basePath}.stats.${key}`, "must be a number between 1 and 15");
+            }
+          });
+        }
+        if (!isObject(snail.groundSuitability)) {
+          pushError(errors, `${basePath}.groundSuitability`, "must be an object");
+        } else {
+          ["firm", "good", "soft", "heavy", "muddy"].forEach((key) => {
+            if (!isFiniteNumber(snail.groundSuitability[key]) || snail.groundSuitability[key] < 1 || snail.groundSuitability[key] > 10) {
+              pushError(
+                errors,
+                `${basePath}.groundSuitability.${key}`,
+                "must be a number between 1 and 10"
+              );
+            }
+          });
+        }
+        if (!isObject(snail.assets)) {
+          pushError(errors, `${basePath}.assets`, "must be an object");
+        } else {
+          if (!hasText(snail.assets.spriteKey)) {
+            pushError(errors, `${basePath}.assets.spriteKey`, "is required");
+          }
+          if (!hasText(snail.assets.imagePath)) {
+            pushError(errors, `${basePath}.assets.imagePath`, "is required");
+          }
+        }
+      });
+    }
+    if (!isObject(payload.outcome)) {
+      pushError(errors, "outcome", "must be an object");
+    } else {
+      if (payload.outcome.authoritativeSource !== "server-placements") {
+        pushError(errors, "outcome.authoritativeSource", 'must equal "server-placements"');
+      }
+      const places = /* @__PURE__ */ new Set();
+      const placementSnailIds = /* @__PURE__ */ new Set();
+      if (!Array.isArray(payload.outcome.placements)) {
+        pushError(errors, "outcome.placements", "must be an array");
+      } else {
+        if (Array.isArray(payload.snails) && payload.outcome.placements.length !== payload.snails.length) {
+          pushError(errors, "outcome.placements", "must include exactly one placement per snail");
+        }
+        payload.outcome.placements.forEach((placement, index) => {
+          const basePath = `outcome.placements[${index}]`;
+          if (!isObject(placement)) {
+            pushError(errors, basePath, "must be an object");
+            return;
+          }
+          if (!Number.isInteger(placement.place) || placement.place < 1) {
+            pushError(errors, `${basePath}.place`, "must be a positive integer");
+          } else if (places.has(placement.place)) {
+            pushError(errors, `${basePath}.place`, "must be unique");
+          } else {
+            places.add(placement.place);
+          }
+          if (!hasText(placement.placeLabel)) {
+            pushError(errors, `${basePath}.placeLabel`, "is required");
+          }
+          if (!hasText(placement.snailId)) {
+            pushError(errors, `${basePath}.snailId`, "is required");
+          } else if (!snailIds.has(placement.snailId)) {
+            pushError(errors, `${basePath}.snailId`, "must reference a known snail id");
+          } else if (placementSnailIds.has(placement.snailId)) {
+            pushError(errors, `${basePath}.snailId`, "must be unique across placements");
+          } else {
+            placementSnailIds.add(placement.snailId);
+          }
+          if (!hasText(placement.snailName)) {
+            pushError(errors, `${basePath}.snailName`, "is required");
+          }
+          if (!Number.isInteger(placement.snailRaceNumber) || placement.snailRaceNumber < 1) {
+            pushError(errors, `${basePath}.snailRaceNumber`, "must be a positive integer");
+          }
+          if (!isFiniteNumber(placement.displayOddsDecimal) || placement.displayOddsDecimal < 1) {
+            pushError(errors, `${basePath}.displayOddsDecimal`, "must be a number >= 1");
+          }
+          if (!isIntegerInRange(placement.finishAtMs, 1, payload.durationMs)) {
+            pushError(errors, `${basePath}.finishAtMs`, "must be an integer within durationMs");
+          }
+        });
+      }
+    }
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
+  }
+
   // src/race/index.js
-  function mountRaceShell() {
+  function getRuntimeEnv() {
+    const root = document.getElementById("race-contract-root");
+    return root?.dataset.runtimeEnv || "development";
+  }
+  function isDevelopment() {
+    return getRuntimeEnv() !== "production";
+  }
+  function showFallback(message) {
+    const root = document.getElementById("race-canvas-root");
+    const status = document.getElementById("race-shell-status");
+    const fallback = document.getElementById("race-payload-fallback");
+    const fallbackReason = document.getElementById("race-payload-fallback-reason");
+    const retry = document.getElementById("race-payload-retry");
+    if (window.__SNAIL_RACE_GAME__) {
+      window.__SNAIL_RACE_GAME__.destroy(true);
+      window.__SNAIL_RACE_GAME__ = null;
+    }
+    if (root) root.classList.add("d-none");
+    if (status) status.textContent = "Race data unavailable";
+    if (fallback) fallback.classList.remove("d-none");
+    if (fallbackReason) {
+      fallbackReason.textContent = message;
+      fallbackReason.classList.remove("d-none");
+    }
+    if (retry) {
+      retry.onclick = () => {
+        window.location.reload();
+      };
+    }
+  }
+  function mountRaceShell(payload) {
     const root = document.getElementById("race-canvas-root");
     const status = document.getElementById("race-shell-status");
     if (!root) return;
@@ -139270,16 +139566,37 @@
     const height = Math.max(Math.floor(bounds.height), 420);
     const config = createRaceGameConfig(root, width, height);
     config.scene = [BootScene, RaceScene, UIScene];
+    window.__SNAIL_RACE_ANIMATION_PAYLOAD__ = payload;
     if (window.__SNAIL_RACE_GAME__) {
       window.__SNAIL_RACE_GAME__.destroy(true);
     }
     window.__SNAIL_RACE_GAME__ = new import_phaser5.default.Game(config);
     if (status) status.textContent = "Phaser shell loaded";
   }
+  function initRacePage() {
+    const { payload, parseError } = readAnimationPayloadFromDom();
+    if (parseError) {
+      if (isDevelopment()) console.error("[race payload] parse error", parseError);
+      showFallback("Race data is missing or unreadable. Please try again.");
+      return;
+    }
+    if (isDevelopment()) {
+      console.log("[race payload] full payload", payload);
+    }
+    const validation = validateAnimationPayload(payload);
+    if (!validation.isValid) {
+      if (isDevelopment()) {
+        console.error("[race payload] validation errors", validation.errors);
+      }
+      showFallback("Race data failed validation. Please try again.");
+      return;
+    }
+    mountRaceShell(payload);
+  }
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountRaceShell);
+    document.addEventListener("DOMContentLoaded", initRacePage);
   } else {
-    mountRaceShell();
+    initRacePage();
   }
 })();
 /*! Bundled license information:

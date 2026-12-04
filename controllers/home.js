@@ -23,6 +23,13 @@ const AUCTION_STAT_OPTIONS = [
   { key: "temp", label: "Temperament" },
 ];
 
+const ANIMATION_PAYLOAD_SCHEMA_VERSION = "1.0.0";
+const DISTANCE_DURATION_MS = {
+  Short: 20_000,
+  Medium: 30_000,
+  Long: 40_000,
+};
+
 // Return a single random item from an array.
 const getRandomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -376,6 +383,141 @@ const getAuctionSummary = (race) => {
   };
 };
 
+const toAssetSlug = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "unknown";
+
+const getRaceDurationMs = (distanceLabel) => DISTANCE_DURATION_MS[distanceLabel] || 30_000;
+
+const getSafeSnailId = (snail, index) => {
+  if (Number.isFinite(snail.race_number)) return `snail-${snail.race_number}`;
+  return `snail-${toAssetSlug(snail.name)}-${index + 1}`;
+};
+
+const getFinishTimeline = (placements, durationMs) => {
+  const totalPlacings = placements.length;
+  const firstFinishAtMs = Math.round(durationMs * 0.78);
+  const availableWindowMs = Math.max(durationMs - firstFinishAtMs, 0);
+  const gapMs =
+    totalPlacings > 1 ? Math.max(Math.floor(availableWindowMs / (totalPlacings - 1)), 1) : 0;
+
+  return placements.map((placing, index) => ({
+    place: placing.place,
+    placeLabel: placing.placeLabel,
+    snailId: placing.snailId,
+    snailName: placing.snailName,
+    snailRaceNumber: placing.snailRaceNumber,
+    displayOddsDecimal: placing.displayOddsDecimal,
+    finishAtMs: Math.min(firstFinishAtMs + gapMs * index, durationMs),
+  }));
+};
+
+const buildAnimationPayload = ({ raceNumber, course, conditions, snails, placements }) => {
+  const durationMs = getRaceDurationMs(course.distance);
+  const snailIdByKey = new Map();
+
+  const payloadSnails = snails.map((snail, index) => {
+    const snailId = getSafeSnailId(snail, index);
+    const key = `${snail.name}::${snail.race_number}`;
+    snailIdByKey.set(key, snailId);
+
+    return {
+      id: snailId,
+      name: snail.name,
+      raceNumber: snail.race_number,
+      stats: {
+        speed: snail.speed,
+        stamina: snail.stamina,
+        accel: snail.accel,
+        agility: snail.agility,
+        temp: snail.temp,
+      },
+      groundSuitability: {
+        firm: snail.firm,
+        good: snail.good,
+        soft: snail.soft,
+        heavy: snail.heavy,
+        muddy: snail.muddy,
+      },
+      assets: {
+        spriteKey: `snail-${snail.race_number}`,
+        imagePath: "/images/snail.png",
+      },
+    };
+  });
+
+  const payloadPlacements = placements.map((placing) => {
+    const key = `${placing.name}::${placing.race_number}`;
+    const fallbackId = `snail-${toAssetSlug(placing.name)}`;
+    const snailId = snailIdByKey.get(key) || fallbackId;
+    return {
+      place: placing.place,
+      placeLabel: placing.placeLabel,
+      snailId,
+      snailName: placing.name,
+      snailRaceNumber: placing.race_number,
+      displayOddsDecimal: placing.odds,
+    };
+  });
+
+  return {
+    schemaVersion: ANIMATION_PAYLOAD_SCHEMA_VERSION,
+    raceNumber,
+    durationMs,
+    course: {
+      name: course.name,
+      labels: {
+        groundType: course.groundType,
+        distance: course.distance,
+        bends: course.bends,
+      },
+      raw: {
+        groundType: course.raw.ground_type,
+        distance: course.raw.distance,
+        bends: course.raw.bends,
+      },
+      assets: {
+        trackThemeKey: `course-${toAssetSlug(course.name)}`,
+        groundTextureKey: `ground-${toAssetSlug(course.groundType)}`,
+      },
+    },
+    conditions: {
+      labels: {
+        obstacle: conditions.obstacle,
+        weather: conditions.weather,
+      },
+      raw: {
+        obstacle: conditions.raw.obstacle,
+        weather: conditions.raw.weather,
+      },
+      assets: {
+        weatherEffectKey: `weather-${toAssetSlug(conditions.weather)}`,
+        obstacleSetKey: `obstacle-${toAssetSlug(conditions.obstacle)}`,
+      },
+    },
+    snails: payloadSnails,
+    outcome: {
+      authoritativeSource: "server-placements",
+      placements: getFinishTimeline(payloadPlacements, durationMs),
+    },
+  };
+};
+
+const serializeForJsonScriptTag = (value) =>
+  JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, (character) => {
+    const escapedChars = {
+      "<": "\\u003c",
+      ">": "\\u003e",
+      "&": "\\u0026",
+      "\u2028": "\\u2028",
+      "\u2029": "\\u2029",
+    };
+    return escapedChars[character] || character;
+  });
+
 const createRaceSnapshot = async (raceNumber) => {
   // Build one race snapshot so betting/race/results stay in sync.
   const [courses, raceConditions, snails] = await Promise.all([
@@ -683,14 +825,27 @@ module.exports.race = async (req, res) => {
     await game.save();
   }
 
+  const animationPayload = buildAnimationPayload({
+    raceNumber: game.currentRaceNumber,
+    course: currentRace.course,
+    conditions: currentRace.conditions,
+    snails: currentRace.snails,
+    placements: currentRace.result.placements,
+  });
+  const isProduction = process.env.NODE_ENV === "production";
+  if (!isProduction) {
+    console.log(
+      "[race animation payload]",
+      JSON.stringify(animationPayload, null, 2)
+    );
+  }
+
   res.render("race", {
     title: "Race | Snail Race",
     css_page: "gameplay",
     raceNumber: game.currentRaceNumber,
-    course: currentRace.course,
-    conditions: currentRace.conditions,
-    placements: currentRace.result.placements,
-    auctionSummary: getAuctionSummary(currentRace),
+    animationPayloadJson: serializeForJsonScriptTag(animationPayload),
+    runtimeEnv: process.env.NODE_ENV || "development",
   });
 };
 

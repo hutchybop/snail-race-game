@@ -8,7 +8,12 @@
   }
 </style>
 
-<section class="race-phaser-breakout" aria-label="Snail race animation area">
+<section
+  id="race-contract-root"
+  class="race-phaser-breakout"
+  aria-label="Snail race animation area"
+  data-runtime-env="<%= runtimeEnv %>"
+>
   <div class="race-phaser-shell card">
     <div class="race-overlay-topbar">
       <span class="race-overlay-title">Race <%= raceNumber %></span>
@@ -18,44 +23,24 @@
     </div>
     <div id="race-canvas-root" class="race-canvas-root" role="img" aria-label="Snail race animation"></div>
     <div id="race-shell-status" class="race-shell-status">Loading race track...</div>
+    <div id="race-payload-fallback" class="race-payload-fallback d-none" role="alert" aria-live="assertive">
+      <div class="race-payload-fallback-card">
+        <h2 class="h4 mb-2">Race visuals are unavailable right now</h2>
+        <p class="mb-3">
+          We couldn’t load this race animation safely. You can try again, or skip straight to results.
+        </p>
+        <p id="race-payload-fallback-reason" class="race-payload-fallback-reason d-none mb-3"></p>
+        <div class="d-flex flex-wrap gap-2 justify-content-center">
+          <button id="race-payload-retry" type="button" class="btn btn-light">Try Again</button>
+          <form action="/race/next" method="post" class="d-inline">
+            <button type="submit" class="btn btn-primary">Skip to Results</button>
+          </form>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- Hidden race metadata kept on page for later Phaser payload phases. -->
-<div class="d-none" aria-hidden="true">
-  <% if (auctionSummary) { %>
-    <span>Stable Auction Summary Present</span>
-  <% } %>
-  <span>Course: <%= course.name %></span>
-  <span>Ground: <%= course.groundType %></span>
-  <span>Distance: <%= course.distance %></span>
-  <span>Bends: <%= course.bends %></span>
-  <span>Obstacles: <%= conditions.obstacle %></span>
-  <span>Weather: <%= conditions.weather %></span>
-</div>
-
-<!-- Hidden fallback while Phaser parity is in progress. -->
-<div id="race-fallback" class="container-fluid d-none" aria-hidden="true">
-  <div class="row">
-    <% placements.forEach((placing) => { %>
-      <div class="col-12 col-md-6 col-xl-4 mb-2">
-        <div class="card h-100">
-          <div class="card-header">
-            <h4 class="mb-0"><%= placing.placeLabel %> Place</h4>
-          </div>
-          <ul class="list-group list-group-flush">
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-              <span>Snail: <span class="stat-value"><%= placing.name %></span></span>
-              <% if (Number.isFinite(placing.race_number)) { %>
-                <span class="snail-race-number">#<%= placing.race_number %></span>
-              <% } %>
-            </li>
-            <li class="list-group-item">Starting Odds: <span class="stat-value"><%= placing.odds.toFixed(1) %></span></li>
-          </ul>
-        </div>
-      </div>
-    <% }) %>
-  </div>
-</div>
+<script id="animation-payload" type="application/json"><%- animationPayloadJson %></script>
 
 <script src="/build/race.bundle.js" defer></script>

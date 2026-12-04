@@ -211,6 +211,7 @@ This phase defines how snails *feel* like they race to stats while preserving th
 - Inject `animationPayload` safely in `race.ejs`
 - Validate payload client-side
 - Fallback UI if payload missing/invalid
+- Formal contract documented in `design/animation_payload_contract.md`
 
 **Sign-off:** payload is stable and logged/inspectable.
 
@@ -277,4 +278,3 @@ This phase defines how snails *feel* like they race to stats while preserving th
 - Per-course handcrafted track templates (in addition to generated)
 - Optional dynamic camera modes
 - Accessibility overlays (high-contrast lanes/effects toggle)
-

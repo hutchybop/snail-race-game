@@ -16,6 +16,10 @@ Phaser race code is bundled from `src/race/` to `public/build/race.bundle.js`.
 - Build once: `npm run build:race-client`
 - Watch + rebuild on changes: `npm run dev:race-client`
 
+## Phaser Payload Contract
+
+- Formal backend/frontend race payload schema: `design/animation_payload_contract.md`
+
 ## Recommended Workflow
 
 - If you only changed backend/EJS: run `nodemon` only.
