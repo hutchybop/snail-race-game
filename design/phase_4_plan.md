@@ -123,6 +123,8 @@ Pilot done when:
 If key/assets missing:
 - fail safely to fallback UI with clear reason (no silent procedural fallback).
 
+**Step 2 complete**
+
 ## Step 3: Camera Fit
 
 Implement `camera-fit.js` for authored tracks:

@@ -139196,21 +139196,6 @@
   // src/race/scenes/BootScene.js
   var import_phaser2 = __toESM(require_phaser());
 
-  // src/race/assets/track-manifest.js
-  var TRACK_MANIFEST = {
-    "sunbaked-patio-sprint__dry-flat": {
-      name: "Sunbaked Patio Sprint / Dry + Flat (Golden Pilot)",
-      lanesPath: "/assets/race/tracks/sunbaked-patio-sprint__dry-flat/lanes.json",
-      backgroundImagePath: "/assets/race/tracks/sunbaked-patio-sprint__dry-flat/sunbaked-patio-sprint_dry_flat.png",
-      trackImagePath: null,
-      fxImagePath: null
-    }
-  };
-  var PILOT_FALLBACK_VARIANT_KEY = "sunbaked-patio-sprint__dry-flat";
-  function getTrackPackByVariantKey(variantKey) {
-    return TRACK_MANIFEST[variantKey] || null;
-  }
-
   // src/race/assets/track-keys.js
   var slugify = (value) => String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   function getCourseSlug(course) {
@@ -139227,6 +139212,71 @@
     return `${courseSlug}__${conditionSlug}`;
   }
 
+  // src/race/assets/track-manifest.js
+  var TRACK_MANIFEST = {
+    "sunbaked-patio-sprint__dry-flat": {
+      name: "Sunbaked Patio Sprint / Dry + Flat (Golden Pilot)",
+      lanesPath: "/assets/race/tracks/sunbaked-patio-sprint__dry-flat/lanes.json",
+      backgroundImagePath: "/assets/race/tracks/sunbaked-patio-sprint__dry-flat/sunbaked-patio-sprint_dry_flat.png",
+      trackImagePath: null,
+      fxImagePath: null
+    }
+  };
+  function getTrackPackByVariantKey(variantKey) {
+    if (typeof variantKey !== "string" || !variantKey) return null;
+    return TRACK_MANIFEST[variantKey] || null;
+  }
+
+  // src/race/assets/track-runtime.js
+  var hasText = (value) => typeof value === "string" && value.trim().length > 0;
+  function sanitizeCacheKey(value) {
+    return String(value || "unknown").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+  function buildTrackCacheKeys(variantKey) {
+    const safeKey = sanitizeCacheKey(variantKey) || "unknown";
+    return {
+      lanes: `track:lanes:${safeKey}`,
+      background: `track:bg:${safeKey}`,
+      track: `track:surface:${safeKey}`,
+      fx: `track:fx:${safeKey}`
+    };
+  }
+  function getTrackPackValidationError(variantKey, trackPack) {
+    if (!trackPack) {
+      return `No authored track assets found for variant "${variantKey}".`;
+    }
+    if (!hasText(trackPack.lanesPath)) {
+      return `Track pack for "${variantKey}" is missing a valid lanesPath.`;
+    }
+    return null;
+  }
+  function resolveTrackRuntimeAssets(payload) {
+    const variantKey = getTrackVariantKey(payload);
+    const trackPack = getTrackPackByVariantKey(variantKey);
+    const trackError = getTrackPackValidationError(variantKey, trackPack);
+    return {
+      variantKey,
+      trackPack,
+      trackError,
+      trackWarning: null,
+      cacheKeys: buildTrackCacheKeys(variantKey)
+    };
+  }
+  function queueTrackPackPreload(scene, resolvedTrackAssets) {
+    if (!scene || !resolvedTrackAssets || resolvedTrackAssets.trackError || !resolvedTrackAssets.trackPack) return;
+    const { trackPack, cacheKeys } = resolvedTrackAssets;
+    scene.load.json(cacheKeys.lanes, trackPack.lanesPath);
+    if (trackPack.backgroundImagePath) {
+      scene.load.image(cacheKeys.background, trackPack.backgroundImagePath);
+    }
+    if (trackPack.trackImagePath) {
+      scene.load.image(cacheKeys.track, trackPack.trackImagePath);
+    }
+    if (trackPack.fxImagePath) {
+      scene.load.image(cacheKeys.fx, trackPack.fxImagePath);
+    }
+  }
+
   // src/race/scenes/BootScene.js
   var BootScene = class extends import_phaser2.default.Scene {
     constructor() {
@@ -139240,33 +139290,13 @@
     }
     preload() {
       this.bootPayload = window.__SNAIL_RACE_ANIMATION_PAYLOAD__ || null;
-      this.variantKey = getTrackVariantKey(this.bootPayload);
-      this.trackPack = getTrackPackByVariantKey(this.variantKey);
-      if (!this.trackPack) {
-        const fallbackPack = getTrackPackByVariantKey(PILOT_FALLBACK_VARIANT_KEY);
-        if (!fallbackPack) {
-          this.trackError = `No handcrafted track pack found for variant "${this.variantKey}".`;
-          return;
-        }
-        this.trackPack = fallbackPack;
-        this.trackWarning = `Variant "${this.variantKey}" is not authored yet. Using pilot fallback "${PILOT_FALLBACK_VARIANT_KEY}".`;
-      }
-      this.cacheKeys = {
-        lanes: `track:lanes:${this.variantKey}`,
-        background: `track:bg:${this.variantKey}`,
-        track: `track:surface:${this.variantKey}`,
-        fx: `track:fx:${this.variantKey}`
-      };
-      this.load.json(this.cacheKeys.lanes, this.trackPack.lanesPath);
-      if (this.trackPack.backgroundImagePath) {
-        this.load.image(this.cacheKeys.background, this.trackPack.backgroundImagePath);
-      }
-      if (this.trackPack.trackImagePath) {
-        this.load.image(this.cacheKeys.track, this.trackPack.trackImagePath);
-      }
-      if (this.trackPack.fxImagePath) {
-        this.load.image(this.cacheKeys.fx, this.trackPack.fxImagePath);
-      }
+      const resolvedTrackAssets = resolveTrackRuntimeAssets(this.bootPayload);
+      this.variantKey = resolvedTrackAssets.variantKey;
+      this.trackPack = resolvedTrackAssets.trackPack;
+      this.trackError = resolvedTrackAssets.trackError;
+      this.trackWarning = resolvedTrackAssets.trackWarning;
+      this.cacheKeys = resolvedTrackAssets.cacheKeys;
+      queueTrackPackPreload(this, resolvedTrackAssets);
     }
     create() {
       if (this.trackPack && !this.cache.json.exists(this.cacheKeys.lanes)) {
@@ -139807,7 +139837,7 @@
       this.trackGraphics.fillStyle(16777215, 0.95);
       this.trackGraphics.fillRoundedRect(width * 0.5 - 330, height * 0.04, 660, 64, 18);
       if (!this.titleText) {
-        this.titleText = this.add.text(width * 0.5, height * 0.04 + 22, `Race ${this.payload.raceNumber} \u2022 Handcrafted Track Pilot`, {
+        this.titleText = this.add.text(width * 0.5, height * 0.04 + 22, `Race ${this.payload.raceNumber} \u2022 Handcrafted Track`, {
           fontFamily: "Ubuntu, Arial, sans-serif",
           fontSize: "19px",
           color: "#1f2937"
@@ -139925,7 +139955,7 @@
   var isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   var isFiniteNumber = (value) => Number.isFinite(value);
   var isIntegerInRange = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
-  var hasText = (value) => typeof value === "string" && value.trim().length > 0;
+  var hasText2 = (value) => typeof value === "string" && value.trim().length > 0;
   var pushError = (errors, path, message) => {
     errors.push(`${path}: ${message}`);
   };
@@ -139964,7 +139994,7 @@
         errors: ["payload: must be an object"]
       };
     }
-    if (!hasText(payload.schemaVersion)) {
+    if (!hasText2(payload.schemaVersion)) {
       pushError(errors, "schemaVersion", "is required and must be a string");
     } else if (payload.schemaVersion !== SUPPORTED_SCHEMA_VERSION) {
       pushError(
@@ -139979,13 +140009,13 @@
     if (!isIntegerInRange(payload.durationMs, 5e3, 12e4)) {
       pushError(errors, "durationMs", "must be an integer between 5000 and 120000");
     }
-    if (!hasText(payload.raceSeed)) {
+    if (!hasText2(payload.raceSeed)) {
       pushError(errors, "raceSeed", "is required and must be a non-empty string");
     }
     if (!isObject(payload.course)) {
       pushError(errors, "course", "must be an object");
     } else {
-      if (!hasText(payload.course.name)) {
+      if (!hasText2(payload.course.name)) {
         pushError(errors, "course.name", "is required");
       }
       if (!isObject(payload.course.labels)) {
@@ -140017,10 +140047,10 @@
       if (!isObject(payload.course.assets)) {
         pushError(errors, "course.assets", "must be an object");
       } else {
-        if (!hasText(payload.course.assets.trackThemeKey)) {
+        if (!hasText2(payload.course.assets.trackThemeKey)) {
           pushError(errors, "course.assets.trackThemeKey", "is required");
         }
-        if (!hasText(payload.course.assets.groundTextureKey)) {
+        if (!hasText2(payload.course.assets.groundTextureKey)) {
           pushError(errors, "course.assets.groundTextureKey", "is required");
         }
       }
@@ -140051,10 +140081,10 @@
       if (!isObject(payload.conditions.assets)) {
         pushError(errors, "conditions.assets", "must be an object");
       } else {
-        if (!hasText(payload.conditions.assets.weatherEffectKey)) {
+        if (!hasText2(payload.conditions.assets.weatherEffectKey)) {
           pushError(errors, "conditions.assets.weatherEffectKey", "is required");
         }
-        if (!hasText(payload.conditions.assets.obstacleSetKey)) {
+        if (!hasText2(payload.conditions.assets.obstacleSetKey)) {
           pushError(errors, "conditions.assets.obstacleSetKey", "is required");
         }
       }
@@ -140073,14 +140103,14 @@
           pushError(errors, basePath, "must be an object");
           return;
         }
-        if (!hasText(snail.id)) {
+        if (!hasText2(snail.id)) {
           pushError(errors, `${basePath}.id`, "is required");
         } else if (snailIds.has(snail.id)) {
           pushError(errors, `${basePath}.id`, "must be unique");
         } else {
           snailIds.add(snail.id);
         }
-        if (!hasText(snail.name)) {
+        if (!hasText2(snail.name)) {
           pushError(errors, `${basePath}.name`, "is required");
         }
         if (!Number.isInteger(snail.raceNumber) || snail.raceNumber < 1) {
@@ -140115,10 +140145,10 @@
         if (!isObject(snail.assets)) {
           pushError(errors, `${basePath}.assets`, "must be an object");
         } else {
-          if (!hasText(snail.assets.spriteKey)) {
+          if (!hasText2(snail.assets.spriteKey)) {
             pushError(errors, `${basePath}.assets.spriteKey`, "is required");
           }
-          if (!hasText(snail.assets.imagePath)) {
+          if (!hasText2(snail.assets.imagePath)) {
             pushError(errors, `${basePath}.assets.imagePath`, "is required");
           }
         }
@@ -140137,7 +140167,7 @@
           pushError(errors, basePath, "must be an object");
           return;
         }
-        if (!hasText(entry.snailId)) {
+        if (!hasText2(entry.snailId)) {
           pushError(errors, `${basePath}.snailId`, "is required");
         } else if (!snailIds.has(entry.snailId)) {
           pushError(errors, `${basePath}.snailId`, "must reference a known snail id");
@@ -140220,10 +140250,10 @@
           } else {
             places.add(placement.place);
           }
-          if (!hasText(placement.placeLabel)) {
+          if (!hasText2(placement.placeLabel)) {
             pushError(errors, `${basePath}.placeLabel`, "is required");
           }
-          if (!hasText(placement.snailId)) {
+          if (!hasText2(placement.snailId)) {
             pushError(errors, `${basePath}.snailId`, "is required");
           } else if (!snailIds.has(placement.snailId)) {
             pushError(errors, `${basePath}.snailId`, "must reference a known snail id");
@@ -140232,7 +140262,7 @@
           } else {
             placementSnailIds.add(placement.snailId);
           }
-          if (!hasText(placement.snailName)) {
+          if (!hasText2(placement.snailName)) {
             pushError(errors, `${basePath}.snailName`, "is required");
           }
           if (!Number.isInteger(placement.snailRaceNumber) || placement.snailRaceNumber < 1) {

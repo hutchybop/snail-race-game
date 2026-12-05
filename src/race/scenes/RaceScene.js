@@ -386,7 +386,7 @@ export class RaceScene extends Phaser.Scene {
     this.trackGraphics.fillRoundedRect(width * 0.5 - 330, height * 0.04, 660, 64, 18);
     if (!this.titleText) {
       this.titleText = this.add
-        .text(width * 0.5, height * 0.04 + 22, `Race ${this.payload.raceNumber} • Handcrafted Track Pilot`, {
+        .text(width * 0.5, height * 0.04 + 22, `Race ${this.payload.raceNumber} • Handcrafted Track`, {
           fontFamily: "Ubuntu, Arial, sans-serif",
           fontSize: "19px",
           color: "#1f2937",

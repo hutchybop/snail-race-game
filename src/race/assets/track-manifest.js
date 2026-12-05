@@ -9,8 +9,7 @@ export const TRACK_MANIFEST = {
   },
 };
 
-export const PILOT_FALLBACK_VARIANT_KEY = "sunbaked-patio-sprint__dry-flat";
-
 export function getTrackPackByVariantKey(variantKey) {
+  if (typeof variantKey !== "string" || !variantKey) return null;
   return TRACK_MANIFEST[variantKey] || null;
 }
