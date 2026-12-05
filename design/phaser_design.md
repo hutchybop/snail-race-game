@@ -14,10 +14,11 @@ This document is the implementation and design plan to deliver that step by step
 ## Locked Decisions
 
 - Visual style: **Cartoon**
-- Camera/view: **Angled top-down**, whole track visible
-- Track type: **Point-to-point with curves** (not straight-only)
+- Camera/view: **Top-down**, whole track visible
+- Track type: **Looped circuit** (car-racing style with hairpins/S-bends)
 - Lanes: **Fixed lanes**, support up to **8 snails**
-- Snail assets first: **individual transparent PNGs**
+- Course assets: **fully handcrafted static variants per course+condition**
+- Snail assets: **fully handcrafted static designs per snail**
 - Build stack: **Phaser 3 + esbuild + npm scripts**
 - Duration by distance:
   - Short: **20s**
@@ -25,6 +26,7 @@ This document is the implementation and design plan to deliver that step by step
   - Long: **40s**
 - Controls: **Play, Pause, Skip, Restart**
 - UI style: **Minimal icon controls**; track/race remains visual focus
+- No procedural runtime generation for course geometry or snail visuals
 
 ### Locked Motion Constants (Approved)
 
@@ -66,8 +68,10 @@ src/
       BootScene.js
       RaceScene.js
       UIScene.js
+    assets/
+      track-manifest.js
+      track-keys.js
     systems/
-      track-generator.js
       motion-model.js
       playback.js
       effects.js
@@ -106,6 +110,7 @@ The race page will output a serialized `animationPayload` object with only displ
 - `placements` is the source of truth for finish order.
 - `finishPlan` is the source of truth for finish timing.
 - Motion system can use stats for pacing flavor but must not alter final order.
+- Course + condition resolve a deterministic handcrafted `variantKey` for track assets.
 - If payload is missing/invalid, show fallback UI (safe failure).
 - Full payload structure is versioned in `design/animation_payload_contract.md`.
 
@@ -116,20 +121,22 @@ The race page will output a serialized `animationPayload` object with only displ
 ### Snails
 
 - Each snail gets a stable art key (from `race_number` or `name`).
-- Same snail always uses same base design across races.
+- Same snail always uses the same handcrafted design across races.
+- Current locked scope: **26 predefined snail designs**, no procedural variants.
 
 ### Courses
 
-- Course look is composed from:
-  - Course identity (theme skin)
-  - `distance` (track length complexity/scale)
-  - `bends` (curve count/intensity)
-  - `groundType` (palette + texture)
+- Each race surface is a handcrafted static track pack selected by:
+  - `courseSlug` (from course name)
+  - `conditionSlug` (from race condition)
+- Locked matrix: **6 courses × 6 conditions = 36 handcrafted track variants**.
+- Each variant includes authored visuals and authored lane path data (up to 8 lanes).
+- No procedural track geometry generation at runtime.
 
 ### Conditions
 
-- `obstacle` drives obstacle density/type (rocks/puddles/mud/uneven patches).
-- `weather` drives weather particle and lighting overlays.
+- Conditions are represented by selecting a handcrafted track variant for that course-condition combination.
+- Additional FX overlays are optional polish, not geometry generation.
 
 ---
 
@@ -173,15 +180,15 @@ Locked details are documented in `design/phase2_motion_contract.md`.
 
 ---
 
-## Camera and Layout (Angled Top-Down)
+## Camera and Layout (Top-Down Circuit)
 
-- Render full track in viewport with dynamic fit.
+- Render full looped circuit in viewport with dynamic fit.
 - For 3-8 lanes, scale/zoom to keep:
   - start line
   - active pack
   - finish line
   visible without harsh jumps.
-- Use a subtle cinematic follow bias, but never lose full-race readability.
+- Prefer stable full-track framing; only subtle follow bias if readability is preserved.
 
 ---
 
@@ -254,20 +261,24 @@ Locked details are documented in `design/phase2_motion_contract.md`.
 - Keyboard controls currently implemented: `Space` (pause/resume), `R` (restart).
 - In-canvas icon controls and explicit `Skip` control remain planned UI work.
 
-## Phase 4: Track Generator + Camera Fit
+## Phase 4: Handcrafted Course Variants + Camera Fit
 
-- Point-to-point curved track generation
-- Fixed lanes up to 8
-- Dynamic camera fit rules
+- Implement static track pack system for course-condition variants
+- Support and map all **36** variants (`6 courses × 6 conditions`)
+- Each pack contains handcrafted visuals + authored lane paths (3–8 lane support)
+- Runtime selects pack by slug key; no procedural geometry generation
+- Camera fit rules ensure full-track readability at target viewports
+- Detailed implementation plan: `design/phase_4_plan.md`
 
-**Sign-off:** whole track readable and visually varied by course stats.
+**Sign-off:** all variants load deterministically, remain readable, and show no malformed/crossing lanes.
 
-## Phase 5: Snails + Core Animation
+## Phase 5: Handcrafted Snails + Core Animation
 
-- Load transparent PNG snail assets
+- Integrate **26** predefined snail assets (no procedural snail rendering)
+- Stable snail-to-asset mapping by identity key
 - Lane-follow movement + orientation + baseline anim polish
 
-**Sign-off:** each snail has unique persistent design and readable motion.
+**Sign-off:** each snail always uses its authored design and remains readable in motion.
 
 ## Phase 6: Conditions + Weather + Mid-Race FX
 
@@ -300,12 +311,13 @@ Locked details are documented in `design/phase2_motion_contract.md`.
 - Keep existing `race.ejs` placement cards hidden as temporary fallback until Phaser parity is approved.
 - Add npm scripts for race bundle build and watch mode.
 - Keep race-specific JS/CSS isolated to avoid side effects on betting/results pages.
+- Course and snail visuals are authored assets; runtime composes by manifest lookup only.
 
 ---
 
 ## Future Extensions (Post-MVP)
 
 - Sprite sheets for richer snail animation cycles
-- Per-course handcrafted track templates (in addition to generated)
-- Optional dynamic camera modes
+- Track authoring tooling/exporters for handcrafted packs
+- Optional alternate camera modes
 - Accessibility overlays (high-contrast lanes/effects toggle)

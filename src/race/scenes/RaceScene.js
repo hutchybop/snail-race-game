@@ -1,75 +1,421 @@
 import Phaser from "phaser";
 import { buildMotionTimeline, getProgressAt } from "../systems/motion-model";
 
+const TRACK_COLORS = {
+  infield: 0x7dbb7a,
+  surface: 0x2f3a43,
+  laneLine: 0xd9dee3,
+  curb: 0xffffff,
+  start: 0xffffff,
+  finish: 0xffe082,
+};
+
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+const isPoint = (value) =>
+  value &&
+  typeof value === "object" &&
+  Number.isFinite(value.x) &&
+  Number.isFinite(value.y);
+
+const toVector = (point) => new Phaser.Math.Vector2(point.x, point.y);
+
+function getBoundsFromPoints(points, padding = 0) {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+
+  points.forEach((point) => {
+    minX = Math.min(minX, point.x);
+    minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x);
+    maxY = Math.max(maxY, point.y);
+  });
+
+  return {
+    minX: minX - padding,
+    minY: minY - padding,
+    maxX: maxX + padding,
+    maxY: maxY + padding,
+  };
+}
+
+function lerpPoint(a, b, t) {
+  return new Phaser.Math.Vector2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+}
+
+function createLoopPath(points) {
+  const cumulative = [0];
+  for (let i = 0; i < points.length; i += 1) {
+    const current = points[i];
+    const next = points[(i + 1) % points.length];
+    cumulative.push(cumulative[cumulative.length - 1] + Phaser.Math.Distance.BetweenPoints(current, next));
+  }
+  const totalLength = cumulative[cumulative.length - 1] || 1;
+
+  const getPointAtDistance = (distance) => {
+    const wrapped = ((distance % totalLength) + totalLength) % totalLength;
+    let segmentIndex = 0;
+    while (segmentIndex < points.length && cumulative[segmentIndex + 1] < wrapped) {
+      segmentIndex += 1;
+    }
+    const start = points[segmentIndex];
+    const end = points[(segmentIndex + 1) % points.length];
+    const segmentStart = cumulative[segmentIndex];
+    const segmentEnd = cumulative[segmentIndex + 1];
+    const segmentLength = Math.max(segmentEnd - segmentStart, 1e-6);
+    const t = (wrapped - segmentStart) / segmentLength;
+    return lerpPoint(start, end, t);
+  };
+
+  return {
+    points,
+    getPoint(t) {
+      return getPointAtDistance(t * totalLength);
+    },
+    getTangent(t) {
+      const delta = Math.max(totalLength * 0.002, 0.5);
+      const before = getPointAtDistance(t * totalLength - delta);
+      const after = getPointAtDistance(t * totalLength + delta);
+      const tangent = after.subtract(before);
+      if (tangent.lengthSq() < 1e-6) return new Phaser.Math.Vector2(1, 0);
+      return tangent.normalize();
+    },
+    draw(graphics, sampleCount = 220) {
+      let previous = this.getPoint(0);
+      for (let i = 1; i <= sampleCount; i += 1) {
+        const point = this.getPoint(i / sampleCount);
+        graphics.lineBetween(previous.x, previous.y, point.x, point.y);
+        previous = point;
+      }
+    },
+  };
+}
+
+function mapPoint(point, transform) {
+  return new Phaser.Math.Vector2(
+    transform.offsetX + (point.x - transform.sourceMinX) * transform.scaleX,
+    transform.offsetY + (point.y - transform.sourceMinY) * transform.scaleY
+  );
+}
+
+function getSourceBounds(lanesData) {
+  if (
+    lanesData?.bounds &&
+    Number.isFinite(lanesData.bounds.x) &&
+    Number.isFinite(lanesData.bounds.y) &&
+    Number.isFinite(lanesData.bounds.width) &&
+    Number.isFinite(lanesData.bounds.height)
+  ) {
+    return {
+      minX: lanesData.bounds.x,
+      minY: lanesData.bounds.y,
+      maxX: lanesData.bounds.x + lanesData.bounds.width,
+      maxY: lanesData.bounds.y + lanesData.bounds.height,
+    };
+  }
+
+  if (
+    lanesData?.bounds &&
+    Number.isFinite(lanesData.bounds.minX) &&
+    Number.isFinite(lanesData.bounds.minY) &&
+    Number.isFinite(lanesData.bounds.maxX) &&
+    Number.isFinite(lanesData.bounds.maxY)
+  ) {
+    return lanesData.bounds;
+  }
+
+  const allPoints = (lanesData?.lanes || []).flatMap((lane) => lane.points || []).filter(isPoint);
+  return getBoundsFromPoints(allPoints);
+}
+
+function buildTrackLayoutFromAuthoredLanes(lanesData, viewport) {
+  const sourceBounds = getSourceBounds(lanesData);
+  const sourceWidth = Math.max(sourceBounds.maxX - sourceBounds.minX, 1);
+  const sourceHeight = Math.max(sourceBounds.maxY - sourceBounds.minY, 1);
+  const scaleX = viewport.width / sourceWidth;
+  const scaleY = viewport.height / sourceHeight;
+  const offsetX = -sourceBounds.minX * scaleX;
+  const offsetY = -sourceBounds.minY * scaleY;
+  const transform = {
+    sourceMinX: sourceBounds.minX,
+    sourceMinY: sourceBounds.minY,
+    scaleX,
+    scaleY,
+    offsetX,
+    offsetY,
+    sourceWidth,
+    sourceHeight,
+  };
+
+  const laneCurves = lanesData.lanes.map((lane, laneIndex) => {
+    const mappedPoints = lane.points.map((point) => mapPoint(point, transform));
+    return {
+      lane: lane.lane || laneIndex + 1,
+      laneIndex,
+      points: mappedPoints,
+      curve: createLoopPath(mappedPoints),
+    };
+  });
+
+  const allLanePoints = laneCurves.flatMap((lane) => lane.points);
+  const bounds = getBoundsFromPoints(allLanePoints, 8);
+
+  const parseLine = (line) => {
+    if (!line || !isPoint(line.a) || !isPoint(line.b)) return null;
+    return {
+      a: mapPoint(line.a, transform),
+      b: mapPoint(line.b, transform),
+    };
+  };
+
+  const startLine = parseLine(lanesData.startLine);
+  const finishLine = parseLine(lanesData.finishLine);
+
+  let laneWidth = 16 * ((scaleX + scaleY) / 2);
+  if (laneCurves.length > 1) {
+    const laneA = laneCurves[0].points;
+    const laneB = laneCurves[1].points;
+    const count = Math.min(laneA.length, laneB.length);
+    const spacingSamples = [];
+    for (let i = 0; i < count; i += Math.max(1, Math.floor(count / 12))) {
+      spacingSamples.push(Phaser.Math.Distance.BetweenPoints(laneA[i], laneB[i]));
+    }
+    const sum = spacingSamples.reduce((acc, value) => acc + value, 0);
+    laneWidth = spacingSamples.length ? sum / spacingSamples.length : laneWidth;
+  }
+
+  return {
+    laneCount: laneCurves.length,
+    laneWidth,
+    bounds,
+    transform,
+    renderFrame: {
+      x: 0,
+      y: 0,
+      width: viewport.width,
+      height: viewport.height,
+    },
+    laneCurves,
+    startLine,
+    finishLine,
+  };
+}
+
 export class RaceScene extends Phaser.Scene {
   constructor() {
     super("RaceScene");
     this.trackGraphics = null;
     this.titleText = null;
-    this.trackBounds = null;
+    this.subtitleText = null;
+    this.trackLayout = null;
     this.motionTimeline = null;
     this.snailSprites = [];
     this.isPaused = false;
     this.raceClockMs = 0;
     this.lastTickTime = 0;
+    this.variantKey = "";
+    this.trackPack = null;
+    this.trackError = null;
+    this.trackWarning = null;
+    this.cacheKeys = null;
+    this.backgroundSprite = null;
+    this.trackSprite = null;
+    this.fxSprite = null;
+    this.errorTitleText = null;
+    this.errorBodyText = null;
   }
 
-  create() {
+  create(data) {
     this.payload = window.__SNAIL_RACE_ANIMATION_PAYLOAD__;
     this.motionTimeline = buildMotionTimeline(this.payload);
+    this.variantKey = data?.variantKey || "unknown";
+    this.trackPack = data?.trackPack || null;
+    this.trackError = data?.trackError || null;
+    this.trackWarning = data?.trackWarning || null;
+    this.cacheKeys = data?.cacheKeys || null;
     this.trackGraphics = this.add.graphics();
-    this.drawShellTrack();
+    this.resolveTrackLayout();
+    this.drawRaceSurface();
     this.createSnailMarkers();
-    this.scale.on("resize", this.drawShellTrack, this);
-    this.scale.on("resize", this.layoutSnailMarkers, this);
+    this.scale.on("resize", this.handleResize, this);
     this.input.keyboard?.on("keydown-R", this.restartRace, this);
     this.input.keyboard?.on("keydown-SPACE", this.togglePause, this);
   }
 
-  drawShellTrack() {
-    const { width, height } = this.scale;
-    const laneCount = Math.max(this.payload?.snails?.length || 0, 3);
-    const top = height * 0.18;
-    const bottom = height * 0.86;
-    const left = width * 0.08;
-    const right = width * 0.92;
-    const laneGap = (bottom - top) / laneCount;
-    this.trackBounds = { top, bottom, left, right, laneGap, laneCount };
+  handleResize() {
+    this.resolveTrackLayout();
+    this.drawRaceSurface();
+    this.layoutSnailMarkers();
+  }
 
-    this.trackGraphics.clear();
-
-    this.trackGraphics.fillStyle(0x68a357, 1);
-    this.trackGraphics.fillRect(0, height * 0.62, width, height * 0.38);
-
-    this.trackGraphics.fillStyle(0x7d5f3a, 1);
-    this.trackGraphics.fillRoundedRect(left, top, right - left, bottom - top, 22);
-
-    this.trackGraphics.lineStyle(2, 0xf5f1d5, 0.75);
-    for (let i = 1; i < laneCount; i += 1) {
-      const y = top + laneGap * i;
-      this.trackGraphics.lineBetween(left + 12, y, right - 12, y);
+  resolveTrackLayout() {
+    if (this.trackError) {
+      this.trackLayout = null;
+      return;
     }
 
-    this.trackGraphics.lineStyle(4, 0xffffff, 1);
-    this.trackGraphics.lineBetween(left + 14, top + 6, left + 14, bottom - 6);
-    this.trackGraphics.lineBetween(right - 14, top + 6, right - 14, bottom - 6);
+    const lanesData = this.cacheKeys?.lanes ? this.cache.json.get(this.cacheKeys.lanes) : null;
+    if (!lanesData || !Array.isArray(lanesData.lanes) || lanesData.lanes.length < 3) {
+      this.trackError = `Invalid or missing lanes.json for variant "${this.variantKey}".`;
+      this.trackLayout = null;
+      return;
+    }
+
+    const laneErrors = [];
+    lanesData.lanes.forEach((lane, index) => {
+      if (!Array.isArray(lane.points) || lane.points.length < 8) {
+        laneErrors.push(`lane ${index + 1} must have at least 8 points`);
+      }
+    });
+
+    if (laneErrors.length) {
+      this.trackError = `Lane data errors for "${this.variantKey}": ${laneErrors.join(", ")}`;
+      this.trackLayout = null;
+      return;
+    }
+
+    const { width, height } = this.scale;
+    this.trackLayout = buildTrackLayoutFromAuthoredLanes(lanesData, { width, height });
+  }
+
+  ensureSurfaceSprites() {
+    const { width, height } = this.scale;
+    const frame = this.trackLayout?.renderFrame || null;
+    const upsert = (spriteRef, textureKey, depth) => {
+      if (!textureKey || !this.textures.exists(textureKey)) {
+        if (spriteRef) spriteRef.destroy();
+        return null;
+      }
+      const sprite = spriteRef || this.add.image(0, 0, textureKey);
+      sprite.setDepth(depth);
+      if (frame) {
+        sprite.setPosition(frame.x + frame.width / 2, frame.y + frame.height / 2);
+        sprite.setDisplaySize(frame.width, frame.height);
+      } else {
+        sprite.setPosition(width / 2, height / 2);
+        sprite.setDisplaySize(width, height);
+      }
+      return sprite;
+    };
+
+    this.backgroundSprite = upsert(this.backgroundSprite, this.cacheKeys?.background, -30);
+    this.trackSprite = upsert(this.trackSprite, this.cacheKeys?.track, -20);
+    this.fxSprite = upsert(this.fxSprite, this.cacheKeys?.fx, -10);
+  }
+
+  drawRaceSurface() {
+    const { width, height } = this.scale;
+    this.ensureSurfaceSprites();
+    this.trackGraphics.clear();
+
+    if (!this.backgroundSprite) {
+      this.trackGraphics.fillStyle(TRACK_COLORS.infield, 1);
+      this.trackGraphics.fillRect(0, 0, width, height);
+    }
+
+    if (!this.trackLayout) {
+      if (this.errorTitleText) this.errorTitleText.destroy();
+      if (this.errorBodyText) this.errorBodyText.destroy();
+      this.trackGraphics.fillStyle(0x111827, 0.85);
+      this.trackGraphics.fillRoundedRect(width * 0.5 - 340, height * 0.5 - 60, 680, 120, 14);
+      this.trackGraphics.lineStyle(2, 0xef4444, 0.9);
+      this.trackGraphics.strokeRoundedRect(width * 0.5 - 340, height * 0.5 - 60, 680, 120, 14);
+      this.errorTitleText = this.add
+        .text(width * 0.5, height * 0.5 - 10, "Track pack unavailable", {
+          fontFamily: "Ubuntu, Arial, sans-serif",
+          fontSize: "24px",
+          color: "#f9fafb",
+        })
+        .setOrigin(0.5);
+      this.errorBodyText = this.add
+        .text(width * 0.5, height * 0.5 + 22, this.trackError || "Unknown track loading error", {
+          fontFamily: "Ubuntu, Arial, sans-serif",
+          fontSize: "14px",
+          color: "#fca5a5",
+          align: "center",
+          wordWrap: { width: 620 },
+        })
+        .setOrigin(0.5);
+      return;
+    }
+
+    const laneCount = this.trackLayout.laneCount;
+    const centerLane = this.trackLayout.laneCurves[Math.floor((laneCount - 1) / 2)]?.curve;
+    const surfaceWidth = this.trackLayout.laneWidth * (laneCount + 0.65);
+    const usingAuthoredArt = Boolean(this.backgroundSprite || this.trackSprite);
+    if (!usingAuthoredArt && centerLane) {
+      this.trackGraphics.lineStyle(surfaceWidth, TRACK_COLORS.surface, 1);
+      centerLane.draw(this.trackGraphics, 260);
+    }
+
+    if (!usingAuthoredArt && this.trackLayout.laneCurves.length >= 2) {
+      this.trackGraphics.lineStyle(5, TRACK_COLORS.curb, 0.95);
+      this.trackLayout.laneCurves[0].curve.draw(this.trackGraphics, 260);
+      this.trackLayout.laneCurves[this.trackLayout.laneCurves.length - 1].curve.draw(this.trackGraphics, 260);
+    }
+
+    if (!usingAuthoredArt) {
+      this.trackGraphics.lineStyle(2, TRACK_COLORS.laneLine, 0.9);
+      for (let i = 1; i < this.trackLayout.laneCurves.length; i += 1) {
+        this.trackLayout.laneCurves[i].curve.draw(this.trackGraphics, 220);
+      }
+    }
+
+    if (!usingAuthoredArt && this.trackLayout.startLine) {
+      this.trackGraphics.lineStyle(5, TRACK_COLORS.start, 1);
+      this.trackGraphics.lineBetween(
+        this.trackLayout.startLine.a.x,
+        this.trackLayout.startLine.a.y,
+        this.trackLayout.startLine.b.x,
+        this.trackLayout.startLine.b.y
+      );
+    }
+    if (!usingAuthoredArt && this.trackLayout.finishLine) {
+      this.trackGraphics.lineStyle(4, TRACK_COLORS.finish, 1);
+      this.trackGraphics.lineBetween(
+        this.trackLayout.finishLine.a.x,
+        this.trackLayout.finishLine.a.y,
+        this.trackLayout.finishLine.b.x,
+        this.trackLayout.finishLine.b.y
+      );
+    }
 
     this.trackGraphics.fillStyle(0xffffff, 0.95);
-    this.trackGraphics.fillRoundedRect(width * 0.5 - 260, height * 0.06, 520, 44, 18);
+    this.trackGraphics.fillRoundedRect(width * 0.5 - 330, height * 0.04, 660, 64, 18);
     if (!this.titleText) {
       this.titleText = this.add
-        .text(width * 0.5, height * 0.06 + 22, `Race ${this.payload.raceNumber} • Phase 3 Motion Live`, {
+        .text(width * 0.5, height * 0.04 + 22, `Race ${this.payload.raceNumber} • Handcrafted Track Pilot`, {
           fontFamily: "Ubuntu, Arial, sans-serif",
-          fontSize: "20px",
+          fontSize: "19px",
           color: "#1f2937",
         })
         .setOrigin(0.5);
     } else {
-      this.titleText.setPosition(width * 0.5, height * 0.06 + 22);
+      this.titleText.setPosition(width * 0.5, height * 0.04 + 22);
+    }
+
+    const subtitle = `${this.payload.course.name} • ${this.variantKey} • authored lanes:${laneCount}`;
+    const warningSuffix = this.trackWarning ? ` • ${this.trackWarning}` : "";
+    if (!this.subtitleText) {
+      this.subtitleText = this.add
+        .text(width * 0.5, height * 0.04 + 44, `${subtitle}${warningSuffix}`, {
+          fontFamily: "Ubuntu, Arial, sans-serif",
+          fontSize: "13px",
+          color: "#374151",
+          align: "center",
+          wordWrap: { width: 840 },
+        })
+        .setOrigin(0.5);
+    } else {
+      this.subtitleText.setText(`${subtitle}${warningSuffix}`);
+      this.subtitleText.setPosition(width * 0.5, height * 0.04 + 44);
     }
   }
 
   createSnailMarkers() {
+    if (!this.trackLayout) return;
     const snailById = new Map(this.payload.snails.map((snail) => [snail.id, snail]));
     this.snailSprites = this.motionTimeline.snails.map((timelineEntry) => {
       const snail = snailById.get(timelineEntry.snailId);
@@ -99,14 +445,12 @@ export class RaceScene extends Phaser.Scene {
   }
 
   layoutSnailMarkers() {
-    if (!this.trackBounds) return;
-    const { left, right, top, laneGap } = this.trackBounds;
-    const startX = left + 26;
+    if (!this.trackLayout) return;
     this.snailSprites.forEach((entry) => {
-      const laneIndex = Math.max(0, entry.lane - 1);
-      const y = top + laneGap * (laneIndex + 0.5);
-      entry.sprite.setPosition(startX, y);
-      entry.sprite.setScale(Math.max(0.8, Math.min(1.1, (right - left) / 860)));
+      const laneCurve = this.getLaneCurveFor(entry.lane);
+      const startPoint = laneCurve.getPoint(0);
+      entry.sprite.setPosition(startPoint.x, startPoint.y);
+      entry.sprite.setScale(clamp(this.trackLayout.laneWidth / 15, 0.52, 1.06));
     });
   }
 
@@ -122,20 +466,24 @@ export class RaceScene extends Phaser.Scene {
   }
 
   renderRaceAt(elapsedMs) {
-    if (!this.trackBounds) return;
-    const { left, right, top, laneGap } = this.trackBounds;
-    const startX = left + 26;
-    const finishX = right - 26;
+    if (!this.trackLayout) return;
 
     this.snailSprites.forEach((entry) => {
       const progress = getProgressAt(entry.keyframes, elapsedMs);
-      const laneIndex = Math.max(0, entry.lane - 1);
-      const yBase = top + laneGap * (laneIndex + 0.5);
-      const wobble = Math.sin((elapsedMs / 120) * Math.PI * 2 + laneIndex) * 1.5;
-      const x = Phaser.Math.Linear(startX, finishX, progress);
-      entry.sprite.setPosition(x, yBase + wobble);
-      entry.sprite.setRotation((Math.sin((elapsedMs / 220) * Math.PI * 2 + laneIndex) * Math.PI) / 120);
+      const laneCurve = this.getLaneCurveFor(entry.lane);
+      const laneIndex = Phaser.Math.Clamp(entry.lane - 1, 0, this.trackLayout.laneCount - 1);
+      const point = laneCurve.getPoint(progress);
+      const tangent = laneCurve.getTangent(progress);
+      const wobbleNormal = new Phaser.Math.Vector2(-tangent.y, tangent.x).normalize();
+      const wobble = Math.sin((elapsedMs / 120) * Math.PI * 2 + laneIndex) * 1.2;
+      entry.sprite.setPosition(point.x + wobbleNormal.x * wobble, point.y + wobbleNormal.y * wobble);
+      entry.sprite.setRotation(Math.atan2(tangent.y, tangent.x));
     });
+  }
+
+  getLaneCurveFor(laneNumber) {
+    const laneIndex = Phaser.Math.Clamp(laneNumber - 1, 0, this.trackLayout.laneCurves.length - 1);
+    return this.trackLayout.laneCurves[laneIndex].curve;
   }
 
   update(time) {
