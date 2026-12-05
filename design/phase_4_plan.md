@@ -132,6 +132,8 @@ Implement `camera-fit.js` for authored tracks:
 - keep start/finish readable,
 - resize-safe behavior.
 
+**Step 3 complete**
+
 ## Step 4: Expand to All Variants
 
 - Author remaining 35 variants using locked template.
