@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { buildMotionTimeline, getProgressAt } from "../systems/motion-model";
+import { computeTrackCameraFit } from "../systems/camera-fit";
 
 const TRACK_COLORS = {
   infield: 0x7dbb7a,
@@ -11,14 +12,16 @@ const TRACK_COLORS = {
 };
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+const CAMERA_FIT_OPTIONS = {
+  mode: "fill",
+  paddingPx: 0,
+};
 
 const isPoint = (value) =>
   value &&
   typeof value === "object" &&
   Number.isFinite(value.x) &&
   Number.isFinite(value.y);
-
-const toVector = (point) => new Phaser.Math.Vector2(point.x, point.y);
 
 function getBoundsFromPoints(points, padding = 0) {
   let minX = Number.POSITIVE_INFINITY;
@@ -100,54 +103,10 @@ function mapPoint(point, transform) {
   );
 }
 
-function getSourceBounds(lanesData) {
-  if (
-    lanesData?.bounds &&
-    Number.isFinite(lanesData.bounds.x) &&
-    Number.isFinite(lanesData.bounds.y) &&
-    Number.isFinite(lanesData.bounds.width) &&
-    Number.isFinite(lanesData.bounds.height)
-  ) {
-    return {
-      minX: lanesData.bounds.x,
-      minY: lanesData.bounds.y,
-      maxX: lanesData.bounds.x + lanesData.bounds.width,
-      maxY: lanesData.bounds.y + lanesData.bounds.height,
-    };
-  }
-
-  if (
-    lanesData?.bounds &&
-    Number.isFinite(lanesData.bounds.minX) &&
-    Number.isFinite(lanesData.bounds.minY) &&
-    Number.isFinite(lanesData.bounds.maxX) &&
-    Number.isFinite(lanesData.bounds.maxY)
-  ) {
-    return lanesData.bounds;
-  }
-
-  const allPoints = (lanesData?.lanes || []).flatMap((lane) => lane.points || []).filter(isPoint);
-  return getBoundsFromPoints(allPoints);
-}
-
 function buildTrackLayoutFromAuthoredLanes(lanesData, viewport) {
-  const sourceBounds = getSourceBounds(lanesData);
-  const sourceWidth = Math.max(sourceBounds.maxX - sourceBounds.minX, 1);
-  const sourceHeight = Math.max(sourceBounds.maxY - sourceBounds.minY, 1);
-  const scaleX = viewport.width / sourceWidth;
-  const scaleY = viewport.height / sourceHeight;
-  const offsetX = -sourceBounds.minX * scaleX;
-  const offsetY = -sourceBounds.minY * scaleY;
-  const transform = {
-    sourceMinX: sourceBounds.minX,
-    sourceMinY: sourceBounds.minY,
-    scaleX,
-    scaleY,
-    offsetX,
-    offsetY,
-    sourceWidth,
-    sourceHeight,
-  };
+  const fit = computeTrackCameraFit(lanesData, viewport, CAMERA_FIT_OPTIONS);
+  const transform = fit.transform;
+  if (!transform) return null;
 
   const laneCurves = lanesData.lanes.map((lane, laneIndex) => {
     const mappedPoints = lane.points.map((point) => mapPoint(point, transform));
@@ -173,7 +132,7 @@ function buildTrackLayoutFromAuthoredLanes(lanesData, viewport) {
   const startLine = parseLine(lanesData.startLine);
   const finishLine = parseLine(lanesData.finishLine);
 
-  let laneWidth = 16 * ((scaleX + scaleY) / 2);
+  let laneWidth = 16 * transform.scale;
   if (laneCurves.length > 1) {
     const laneA = laneCurves[0].points;
     const laneB = laneCurves[1].points;
@@ -191,12 +150,7 @@ function buildTrackLayoutFromAuthoredLanes(lanesData, viewport) {
     laneWidth,
     bounds,
     transform,
-    renderFrame: {
-      x: 0,
-      y: 0,
-      width: viewport.width,
-      height: viewport.height,
-    },
+    renderFrame: fit.renderFrame,
     laneCurves,
     startLine,
     finishLine,
@@ -278,6 +232,9 @@ export class RaceScene extends Phaser.Scene {
 
     const { width, height } = this.scale;
     this.trackLayout = buildTrackLayoutFromAuthoredLanes(lanesData, { width, height });
+    if (!this.trackLayout) {
+      this.trackError = `Unable to compute camera fit for variant "${this.variantKey}".`;
+    }
   }
 
   ensureSurfaceSprites() {
