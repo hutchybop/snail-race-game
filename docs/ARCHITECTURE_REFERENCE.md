@@ -8,7 +8,7 @@ It focuses on runtime behavior and source-of-truth files in this repository.
 Snail Race is a single-host web app built with:
 
 - **Express 5 + EJS** for server-rendered pages and form-based flow
-- **MongoDB Atlas + Mongoose** for catalog data and persisted game snapshots
+- **MongoDB + Mongoose** for catalog data and persisted game snapshots
 - **Phaser (bundled with esbuild)** for the race animation client on the race page
 
 The app stores one shared `Game` document at a time. Each race is snapshotted into
@@ -159,7 +159,7 @@ code (current runtime imports none of them).
 ## 9. Local development
 
 - Node.js 20+
-- `.env` requires `MONGODB` (Atlas DB password component)
+- `.env` requires `MONGODB_URI` (a full MongoDB connection URI)
 - Start options:
   - `npx nodemon app.js` (preferred by current workflow)
   - `npm run dev` (Node watch mode)

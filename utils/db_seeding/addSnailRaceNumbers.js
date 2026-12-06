@@ -7,14 +7,7 @@ const mongoose = require("mongoose");
 const { Snail } = require("../../models/Snail");
 const { snailSeedData } = require("./snailSeedData");
 
-const dbName = "snailRace";
-const dbUrl = [
-  "mongodb+srv://hutch:",
-  encodeURIComponent(process.env.MONGODB || ""),
-  "@hutchybop.kpiymrr.mongodb.net/",
-  dbName,
-  "?retryWrites=true&w=majority&appName=hutchyBop",
-].join("");
+const mongoUri = process.env.MONGODB_URI;
 
 // Ensure schema-level uniqueness is also enforced at the MongoDB index level.
 const ensureUniqueRaceNumberIndex = async () => {
@@ -36,11 +29,11 @@ const ensureUniqueRaceNumberIndex = async () => {
 };
 
 const backfillRaceNumbers = async () => {
-  if (!process.env.MONGODB) {
-    throw new Error("Set MONGODB in your .env file before running this script.");
+  if (!mongoUri) {
+    throw new Error("Set MONGODB_URI in your .env file before running this script.");
   }
 
-  await mongoose.connect(dbUrl);
+  await mongoose.connect(mongoUri);
   console.log("Database connected");
 
   // Seed names are treated as source-of-truth when they match existing docs.

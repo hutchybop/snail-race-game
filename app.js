@@ -16,15 +16,8 @@ const { errorHandler } = require("./utils/errorHandler");
 
 const app = express();
 
-// Build Atlas connection string (shared convention used by app + seed scripts).
-const dbName = "snailRace";
-const dbUrl = [
-  "mongodb+srv://hutch:",
-  encodeURIComponent(process.env.MONGODB || ""),
-  "@hutchybop.kpiymrr.mongodb.net/",
-  dbName,
-  "?retryWrites=true&w=majority&appName=hutchyBop",
-].join("");
+// MongoDB connection details are supplied through the environment.
+const mongoUri = process.env.MONGODB_URI;
 
 // Use EJS Mate layouts and the project's standard views/public directories.
 app.engine("ejs", ejsMate);
@@ -59,11 +52,11 @@ app.use(errorHandler);
 
 // Start the local web server after MongoDB is connected.
 async function startServer() {
-  if (!process.env.MONGODB) {
-    throw new Error("Set MONGODB in your .env file before starting the app.");
+  if (!mongoUri) {
+    throw new Error("Set MONGODB_URI in your .env file before starting the app.");
   }
 
-  await mongoose.connect(dbUrl);
+  await mongoose.connect(mongoUri);
   console.log("Database connected");
 
   const port = 3010;

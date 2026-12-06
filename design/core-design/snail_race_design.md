@@ -21,7 +21,7 @@
 
 #### Game Rules
 
-- Each person starts with £100.00!
+- Each person starts with £200.00: £10 per race, plus money for stable auctions.
 - Total of 10 races
 - Minimum bet is £1.00
 - Winnings given to the nearest £1.00 (e.g £2.35 = £2.00 or £5.50 = £6.00)

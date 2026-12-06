@@ -47,11 +47,12 @@ const raceConditionSeedData = [
   },
   ```
 
-## 2) Make sure your `.env` has MongoDB password
+## 2) Configure MongoDB
 
-```env
-MONGODB=your_mongodb_password
-```
+Copy `.env.example` to `.env` and set `MONGODB_URI` to your full MongoDB
+connection URI. URL-encode special characters in the username or password.
+The example URI uses the project's current Atlas cluster; replace it if you
+are connecting to a different cluster.
 
 ## 3) Run seed scripts from repo root
 
@@ -65,6 +66,8 @@ npm run seed:conditions
 ## Notes
 
 - Scripts use **upsert**, so running again updates existing records instead of creating duplicates.
+- These scripts write to the configured database. Confirm `MONGODB_URI` points
+  to the intended database before running them.
 - `seed:snail-race-numbers` backfills `race_number` on any existing snail docs already in DB.
 - `race_number` is unique in DB, so duplicate race numbers are rejected.
 - If seeding fails, check `.env` and your seed data format first.

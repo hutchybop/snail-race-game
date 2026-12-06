@@ -127,7 +127,7 @@ Important: race results are simulation outputs already fixed server-side.
 ## 11) Environment and run commands
 
 - Node.js 20+
-- Setup: copy `.env.example` to `.env`, set `MONGODB`
+- Setup: copy `.env.example` to `.env`, set `MONGODB_URI` to a full MongoDB URI
 - Run app: `npm run dev` or `npm start`
 - Seed data commands:
   - `npm run seed:snails`

@@ -7,22 +7,14 @@ const mongoose = require("mongoose");
 const { Course } = require("../../models/Course");
 const { courseSeedData } = require("./courseSeedData");
 
-// Keep DB connection format aligned with app.js
-const dbName = "snailRace";
-const dbUrl = [
-  "mongodb+srv://hutch:",
-  encodeURIComponent(process.env.MONGODB || ""),
-  "@hutchybop.kpiymrr.mongodb.net/",
-  dbName,
-  "?retryWrites=true&w=majority&appName=hutchyBop",
-].join("");
+const mongoUri = process.env.MONGODB_URI;
 
 const seedCourses = async () => {
-  if (!process.env.MONGODB) {
-    throw new Error("Set MONGODB in your .env file before running the seed.");
+  if (!mongoUri) {
+    throw new Error("Set MONGODB_URI in your .env file before running the seed.");
   }
 
-  await mongoose.connect(dbUrl);
+  await mongoose.connect(mongoUri);
   console.log("Database connected");
 
   // Upsert by name so reruns update data instead of creating duplicates.

@@ -7,25 +7,17 @@ const mongoose = require("mongoose");
 const { RaceCondition } = require("../../models/RaceCondition");
 const { raceConditionSeedData } = require("./raceConditionSeedData");
 
-// Keep DB connection format aligned with app.js
-const dbName = "snailRace";
-const dbUrl = [
-  "mongodb+srv://hutch:",
-  encodeURIComponent(process.env.MONGODB || ""),
-  "@hutchybop.kpiymrr.mongodb.net/",
-  dbName,
-  "?retryWrites=true&w=majority&appName=hutchyBop",
-].join("");
+const mongoUri = process.env.MONGODB_URI;
 
 // Utility for readable logging output.
 const getConditionKey = (condition) => `${condition.obstacle}-${condition.weather}`;
 
 const seedRaceConditions = async () => {
-  if (!process.env.MONGODB) {
-    throw new Error("Set MONGODB in your .env file before running the seed.");
+  if (!mongoUri) {
+    throw new Error("Set MONGODB_URI in your .env file before running the seed.");
   }
 
-  await mongoose.connect(dbUrl);
+  await mongoose.connect(mongoUri);
   console.log("Database connected");
 
   // Use obstacle+weather pair as the unique identity for each condition.
