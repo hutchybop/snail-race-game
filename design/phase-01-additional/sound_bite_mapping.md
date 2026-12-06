@@ -1,3 +1,14 @@
+> Runtime direction note (current): the game uses **generic-only commentary** (Pass A).  
+> Event-specific lines (for overtakes/pressure/photo-finish/etc.) are not currently used in playback and are retained only as archive/source material.
+>
+> Current runtime clip pools:
+> - race-start: `01-15`
+> - early-race: `01,02,03,04,05,09,13,14`
+> - mid-race: `01,06,07,08,10,22,25`
+> - final-stretch: `01,02,04,06,08,09,10,11,13,14`
+> - race-winner: `01-20`
+> - funny: `01-20`
+
 race-start/
 1. "And they're off! Well, eventually!"
 2. "And they're racing! Let the slow-motion spectacle begin!"

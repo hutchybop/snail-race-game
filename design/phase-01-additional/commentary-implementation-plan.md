@@ -1,14 +1,10 @@
-# Commentary Implementation Plan (Option B: Hybrid Gated System)
+# Commentary Implementation Plan (Locked Direction: Pass A Generic-Only)
 
 ## Goal
 
-Add race commentary audio that feels dynamic and race-aware, while preventing lines from playing when they do not match what is happening on screen.
+Add race commentary audio that improves race atmosphere while staying simple, reliable, and easy to maintain.
 
-This plan uses:
-
-- **Generic commentary** as the safe baseline
-- **Specific commentary** only when event/phase gates are true
-- **Fallback selection** to safe lines whenever a specific line is not valid
+**Locked decision:** Use **generic-only commentary** (Pass A baseline) and **do not implement Pass B event-gated commentary** for this game.
 
 ---
 
@@ -27,7 +23,7 @@ From `design/phase-01-additional/`:
 
 ---
 
-## High-Level Architecture
+## Implemented Runtime Scope (Pass A)
 
 ### 1) Asset Serving Layout
 
@@ -35,80 +31,42 @@ Keep `design/phase-01-additional` as authoring source and copy runtime commentar
 
 `public/assets/race/commentary/<category>/<nn>.mp3`
 
-This keeps frontend loading simple and consistent with existing static asset serving.
-
 ### 2) Commentary Manifest
 
-Create:
+`src/race/assets/commentary-manifest.js` defines **Pass A generic-safe pools only**:
 
-- `src/race/assets/commentary-manifest.js`
+- `race-start`
+- `early-race` (generic-safe subset)
+- `mid-race` (generic-safe subset)
+- `final-stretch` (generic-safe subset)
+- `race-winner`
+- `funny`
 
-Manifest entries define:
+No overtake/event-gated pools are used.
 
-- `id`
-- `category`
-- `path`
-- `triggerType` (`start`, `phase`, `overtake`, `winner`, `filler`)
-- `gates` (conditions required)
-- `weight` (selection bias)
+### 3) Commentary Director
 
-This allows flexible grouping independent of source folder naming/order.
+`src/race/systems/commentary-director.js` handles:
 
-### 3) Commentary Director System
-
-Create:
-
-- `src/race/systems/commentary-director.js`
-
-Responsibilities:
-
-- Determine which clips are eligible at each moment
-- Schedule playback windows by race phase
-- Enforce cooldown and no-overlap rules
-- Prioritize event commentary over filler
-- Select deterministically using `raceSeed`
-- Apply fallback when a gated line is not eligible
-
----
-
-## Event Model and Gate Inputs
-
-Build an event snapshot from race timeline/keyframes at race start:
-
-- Overtake events (rank order swaps over time)
-- Leader pressure windows (small/closing 1st↔2nd gap)
-- Leader breakaway windows (large 1st↔2nd gap)
-- Photo-finish likelihood (top-2 finish gap threshold)
-- Stumble windows (from existing motion events)
-
-These derived events drive eligibility for specific commentary lines.
-
----
-
-## Gating Rules (Core of Option B)
-
-Specific lines are only selectable when matching conditions are true:
-
-- **Overtake lines**: only when true overtake event occurs
-- **“Leader under pressure / challengers closing”**: only when lead gap is below threshold late race
-- **“Pulling ahead / daylight between leaders”**: only when lead gap is above threshold
-- **“Photo finish”**: only when top-2 finish gap is very small
-- **“Slip” lines**: only during real stumble windows
-
-If a gated line fails eligibility at trigger time, select a safe generic fallback for that phase.
+- deterministic seeded ordering (`raceSeed`)
+- phase cue scheduling
+- one-line-at-a-time playback
+- cooldown/no-overlap behavior
+- winner call trigger handling
+- pause/resume/replay integration
 
 ---
 
 ## Scheduling Windows
 
-Baseline timing windows:
+Current timing windows:
 
 - **Race start**: ~0.5s to 2.0s after playback starts
 - **Early race**: ~10% to 30% of race duration
 - **Mid race**: ~35% to 70%
 - **Final stretch**: ~75% to 95%
 - **Winner**: on/just after winner sequence trigger
-- **Funny filler**: only when no high-priority event is pending and cooldown allows
+- **Funny filler**: timed late-mid race slot
 
 ---
 
@@ -116,7 +74,7 @@ Baseline timing windows:
 
 - Only one commentary clip at a time
 - Cooldown between clips (target ~2.5s–4s)
-- Event commentary can preempt filler (winner call highest priority)
+- Winner call can preempt currently playing line
 - Pause/resume race should pause/resume commentary
 - Replay should reset commentary timeline/state
 - Avoid repeating the same clip within a race
@@ -125,47 +83,32 @@ Baseline timing windows:
 
 ## Determinism and Replay Consistency
 
-Use seeded randomness (`raceSeed`) so the same race replay yields the same commentary pattern (unless explicitly changed by future design).
-
-Maintain a small recent-history buffer per category to avoid immediate repeats.
+Use seeded randomness (`raceSeed`) so the same race replay yields the same commentary pattern.
 
 ---
 
 ## Integration Points
 
-- **BootScene**: preload commentary audio keys (or lazy-load by category)
-- **RaceScene**: create/update commentary director each frame (or via timed callbacks)
-- **Existing controls**: replay/pause hooks already available and should feed director state
+- **BootScene**: preloads commentary audio keys from Pass A manifest
+- **RaceScene**: owns commentary director lifecycle and update loop
+- **Controls**: replay/pause hooks feed commentary pause/reset behavior
 
 No changes to authoritative race outcomes; commentary remains presentational only.
 
 ---
 
-## Phased Delivery Plan
+## Locked Product Direction
 
-### Pass A (Safe Baseline)
-
-Implement:
-
-- Manifest + director scaffolding
-- Start/phase/winner/funny playback
-- Generic-safe line pools only
-- Cooldown/no-overlap/deterministic selection
-
-### Pass B (Event-Rich)
-
-Enable:
-
-- Overtake event detection
-- Conditional pools (overtakes, pressure, breakaway, photo-finish, slip)
-- Fallback logic from gated -> generic when conditions fail
+- Pass A is the target and accepted experience.
+- Pass B (event-gated commentary) is intentionally out of scope.
+- Prefer broad, always-safe commentary over context-dependent lines.
+- Future sound-bite curation should remove/de-prioritize lines that require exact on-screen event matching.
 
 ---
 
 ## Acceptance Criteria
 
-- Commentary never contradicts visible race state
-- Overtake lines only play on real overtakes
+- Commentary should remain broad and non-contradictory
 - Winner line always plays at finish sequence
 - Replay of same race remains deterministic
 - Controls (pause/replay/next) do not cause audio glitches or overlap

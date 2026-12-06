@@ -315,6 +315,8 @@ During-race atmospheric FX are deferred to an additional phase after core UI/fin
 - Add race SFX layer (e.g., start cue, crowd/ambience loop, finish stinger, button clicks)
 - Add simple volume/mute control suitable for the race UI
 - Keep SFX non-authoritative and purely presentational
+- Commentary direction is now locked to **Pass A generic-only** (phase-scheduled, deterministic, non-event-gated)
+- Do **not** implement Pass B event-gated commentary for current game scope
 
 **Sign-off:** audio adds energy without reducing clarity or control usability.
 

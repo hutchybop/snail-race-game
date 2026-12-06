@@ -22,9 +22,10 @@ export const COMMENTARY_PASS_A = {
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     "start"
   ),
-  earlyRace: makeClips("early-race", [1, 2, 3, 4, 5, 7, 9, 11, 13, 14, 15], "phase"),
-  midRace: makeClips("mid-race", [1, 6, 7, 8, 9, 10, 14, 20, 22, 23, 25, 30], "phase"),
-  finalStretch: makeClips("final-stretch", [1, 2, 4, 5, 8, 9, 10, 13, 14], "phase"),
+  // Avoids lines that imply specific race events (outside lane moves, pressure, overtakes, etc).
+  earlyRace: makeClips("early-race", [1, 2, 3, 4, 5, 9, 13, 14], "phase"),
+  midRace: makeClips("mid-race", [1, 6, 7, 8, 10, 22, 25], "phase"),
+  finalStretch: makeClips("final-stretch", [1, 2, 4, 6, 8, 9, 10, 11, 13, 14], "phase"),
   raceWinner: makeClips(
     "race-winner",
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],

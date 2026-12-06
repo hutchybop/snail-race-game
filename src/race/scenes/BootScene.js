@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { queueTrackPackPreload, resolveTrackRuntimeAssets } from "../assets/track-runtime";
 import { getPassACommentaryClips } from "../assets/commentary-manifest";
+import { getCourseMusicForPayload } from "../assets/course-music-manifest";
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -27,6 +28,10 @@ export class BootScene extends Phaser.Scene {
     getPassACommentaryClips().forEach((clip) => {
       this.load.audio(clip.key, clip.path);
     });
+    const courseMusic = getCourseMusicForPayload(this.bootPayload);
+    if (courseMusic) {
+      this.load.audio(courseMusic.key, courseMusic.path);
+    }
 
     const snailEntries = Array.isArray(this.bootPayload?.snails) ? this.bootPayload.snails : [];
     const loadedSpriteKeys = new Set();
@@ -57,6 +62,7 @@ export class BootScene extends Phaser.Scene {
       trackError: this.trackError,
       trackWarning: this.trackWarning,
       cacheKeys: this.cacheKeys,
+      courseMusic: getCourseMusicForPayload(this.bootPayload),
     });
   }
 }

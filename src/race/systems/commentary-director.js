@@ -2,6 +2,8 @@ import { COMMENTARY_PASS_A } from "../assets/commentary-manifest";
 
 const DEFAULT_VOLUME = 0.95;
 const MIN_GAP_BETWEEN_LINES_MS = 3200;
+const DEFAULT_LINE_DURATION_MS = 4200;
+const FINISH_START_GUARD_MS = 1400;
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -38,11 +40,12 @@ function percentOf(durationMs, minRatio, maxRatio, rng) {
 }
 
 export class CommentaryDirector {
-  constructor(scene, { raceSeed, durationMs }) {
+  constructor(scene, { raceSeed, durationMs, finishTriggerTimeMs }) {
     this.scene = scene;
     this.seedText = `${raceSeed}:commentary:passA`;
     this.rng = createSeededRng(this.seedText);
     this.durationMs = durationMs;
+    this.finishTriggerTimeMs = Number.isFinite(finishTriggerTimeMs) ? finishTriggerTimeMs : durationMs;
     this.activeSound = null;
     this.nextAllowedAtMs = 0;
     this.isPaused = true;
@@ -115,6 +118,13 @@ export class CommentaryDirector {
 
     const clip = this.nextClipFrom(poolName);
     if (!clip) return false;
+
+    if (!force) {
+      const safeWindowEndsAt = nowMs + DEFAULT_LINE_DURATION_MS + FINISH_START_GUARD_MS;
+      if (safeWindowEndsAt >= this.finishTriggerTimeMs) {
+        return false;
+      }
+    }
 
     const sound = this.scene.sound.add(clip.key, { volume: DEFAULT_VOLUME });
     sound.once("complete", () => {

@@ -139485,9 +139485,10 @@
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
       "start"
     ),
-    earlyRace: makeClips("early-race", [1, 2, 3, 4, 5, 7, 9, 11, 13, 14, 15], "phase"),
-    midRace: makeClips("mid-race", [1, 6, 7, 8, 9, 10, 14, 20, 22, 23, 25, 30], "phase"),
-    finalStretch: makeClips("final-stretch", [1, 2, 4, 5, 8, 9, 10, 13, 14], "phase"),
+    // Avoids lines that imply specific race events (outside lane moves, pressure, overtakes, etc).
+    earlyRace: makeClips("early-race", [1, 2, 3, 4, 5, 9, 13, 14], "phase"),
+    midRace: makeClips("mid-race", [1, 6, 7, 8, 10, 22, 25], "phase"),
+    finalStretch: makeClips("final-stretch", [1, 2, 4, 6, 8, 9, 10, 11, 13, 14], "phase"),
     raceWinner: makeClips(
       "race-winner",
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
@@ -139501,6 +139502,27 @@
   };
   function getPassACommentaryClips() {
     return Object.values(COMMENTARY_PASS_A).flat();
+  }
+
+  // src/race/assets/course-music-manifest.js
+  function createCourseMusic(slug) {
+    return {
+      key: `course-music:${slug}`,
+      path: `/assets/race/music/${slug}.mp3`
+    };
+  }
+  var COURSE_MUSIC_BY_SLUG = {
+    "sunbaked-patio-sprint": createCourseMusic("sunbaked-patio-sprint"),
+    "clover-meadow-dash": createCourseMusic("clover-meadow-dash"),
+    "mossy-garden-switchbacks": createCourseMusic("mossy-garden-switchbacks"),
+    "damp-compost-circuit": createCourseMusic("damp-compost-circuit"),
+    "swamp-hollow-bog": createCourseMusic("swamp-hollow-bog"),
+    "terracotta-hairpin-loop": createCourseMusic("terracotta-hairpin-loop")
+  };
+  function getCourseMusicForPayload(payload) {
+    const slug = getCourseSlug(payload?.course);
+    if (!slug) return null;
+    return COURSE_MUSIC_BY_SLUG[slug] || null;
   }
 
   // src/race/scenes/BootScene.js
@@ -139527,6 +139549,10 @@
       getPassACommentaryClips().forEach((clip) => {
         this.load.audio(clip.key, clip.path);
       });
+      const courseMusic = getCourseMusicForPayload(this.bootPayload);
+      if (courseMusic) {
+        this.load.audio(courseMusic.key, courseMusic.path);
+      }
       const snailEntries = Array.isArray(this.bootPayload?.snails) ? this.bootPayload.snails : [];
       const loadedSpriteKeys = /* @__PURE__ */ new Set();
       snailEntries.forEach((snail) => {
@@ -139547,7 +139573,8 @@
         trackPack: this.trackPack,
         trackError: this.trackError,
         trackWarning: this.trackWarning,
-        cacheKeys: this.cacheKeys
+        cacheKeys: this.cacheKeys,
+        courseMusic: getCourseMusicForPayload(this.bootPayload)
       });
     }
   };
@@ -139885,6 +139912,8 @@
   // src/race/systems/commentary-director.js
   var DEFAULT_VOLUME = 0.95;
   var MIN_GAP_BETWEEN_LINES_MS = 3200;
+  var DEFAULT_LINE_DURATION_MS = 4200;
+  var FINISH_START_GUARD_MS = 1400;
   var clamp2 = (value, min, max) => Math.min(Math.max(value, min), max);
   function hashSeedString2(seedText) {
     let hash = 2166136261;
@@ -139915,11 +139944,12 @@
     return Math.round(durationMs * clamp2(ratio, 0, 1));
   }
   var CommentaryDirector = class {
-    constructor(scene, { raceSeed, durationMs }) {
+    constructor(scene, { raceSeed, durationMs, finishTriggerTimeMs }) {
       this.scene = scene;
       this.seedText = `${raceSeed}:commentary:passA`;
       this.rng = createSeededRng2(this.seedText);
       this.durationMs = durationMs;
+      this.finishTriggerTimeMs = Number.isFinite(finishTriggerTimeMs) ? finishTriggerTimeMs : durationMs;
       this.activeSound = null;
       this.nextAllowedAtMs = 0;
       this.isPaused = true;
@@ -139984,6 +140014,12 @@
       }
       const clip = this.nextClipFrom(poolName);
       if (!clip) return false;
+      if (!force) {
+        const safeWindowEndsAt = nowMs + DEFAULT_LINE_DURATION_MS + FINISH_START_GUARD_MS;
+        if (safeWindowEndsAt >= this.finishTriggerTimeMs) {
+          return false;
+        }
+      }
       const sound = this.scene.sound.add(clip.key, { volume: DEFAULT_VOLUME });
       sound.once("complete", () => {
         this.nextAllowedAtMs = Math.max(this.nextAllowedAtMs, nowMs + MIN_GAP_BETWEEN_LINES_MS);
@@ -140035,6 +140071,7 @@
   var WINNER_FINAL_ROTATION_RAD = import_phaser3.default.Math.DegToRad(-12);
   var WINNER_FINAL_SCALE_MULTIPLIER = 4;
   var WINNER_SPIN_TURNS = 1;
+  var COURSE_MUSIC_VOLUME = 0.22;
   var clamp3 = (value, min, max) => Math.min(Math.max(value, min), max);
   var CAMERA_FIT_OPTIONS = {
     mode: "fill",
@@ -140195,6 +140232,8 @@
       this.confettiPieces = [];
       this.uiClickSound = null;
       this.commentaryDirector = null;
+      this.courseMusic = null;
+      this.courseMusicSound = null;
     }
     create(data) {
       this.payload = window.__SNAIL_RACE_ANIMATION_PAYLOAD__;
@@ -140204,6 +140243,7 @@
       this.trackError = data?.trackError || null;
       this.trackWarning = data?.trackWarning || null;
       this.cacheKeys = data?.cacheKeys || null;
+      this.courseMusic = data?.courseMusic || null;
       const orderedPlacements = [...this.payload?.outcome?.placements || []].sort((a, b) => a.place - b.place);
       this.winnerSnailId = orderedPlacements[0]?.snailId || null;
       this.winnerSnailName = orderedPlacements[0]?.snailName || "Unknown";
@@ -140220,8 +140260,27 @@
       }
       this.commentaryDirector = new CommentaryDirector(this, {
         raceSeed: this.payload?.raceSeed || "default-seed",
-        durationMs: this.motionTimeline.durationMs
+        durationMs: this.motionTimeline.durationMs,
+        finishTriggerTimeMs: this.finishTriggerTimeMs
       });
+      this.startCourseMusic();
+      this.events.once(import_phaser3.default.Scenes.Events.SHUTDOWN, this.cleanupAudio, this);
+      this.events.once(import_phaser3.default.Scenes.Events.DESTROY, this.cleanupAudio, this);
+    }
+    startCourseMusic() {
+      const musicKey = this.courseMusic?.key;
+      if (!musicKey || !this.cache?.audio?.exists?.(musicKey)) return;
+      this.courseMusicSound = this.sound.add(musicKey, {
+        loop: true,
+        volume: COURSE_MUSIC_VOLUME
+      });
+    }
+    cleanupAudio() {
+      if (this.courseMusicSound) {
+        this.courseMusicSound.stop();
+        this.courseMusicSound.destroy();
+        this.courseMusicSound = null;
+      }
     }
     handleResize() {
       this.resolveTrackLayout();
@@ -140564,10 +140623,20 @@
       if (this.finishSequenceActive) {
         this.setFinishSequencePaused(!this.finishSequencePaused);
         this.commentaryDirector?.setPaused(this.finishSequencePaused);
+        if (this.courseMusicSound) {
+          if (this.finishSequencePaused) this.courseMusicSound.pause();
+          else if (this.courseMusicSound.isPaused) this.courseMusicSound.resume();
+          else if (!this.courseMusicSound.isPlaying) this.courseMusicSound.play();
+        }
         return this.finishSequencePaused;
       }
       this.isPaused = !this.isPaused;
       this.commentaryDirector?.setPaused(this.isPaused);
+      if (this.courseMusicSound) {
+        if (this.isPaused) this.courseMusicSound.pause();
+        else if (this.courseMusicSound.isPaused) this.courseMusicSound.resume();
+        else if (!this.courseMusicSound.isPlaying) this.courseMusicSound.play();
+      }
       return this.isPaused;
     }
     playUiClick() {
@@ -140579,20 +140648,30 @@
       if (this.finishSequenceActive) {
         this.setFinishSequencePaused(false);
         this.commentaryDirector?.setPaused(false);
+        if (this.courseMusicSound) {
+          if (this.courseMusicSound.isPaused) this.courseMusicSound.resume();
+          else if (!this.courseMusicSound.isPlaying) this.courseMusicSound.play();
+        }
         return this.finishSequencePaused;
       }
       this.isPaused = false;
       this.commentaryDirector?.setPaused(false);
+      if (this.courseMusicSound) {
+        if (this.courseMusicSound.isPaused) this.courseMusicSound.resume();
+        else if (!this.courseMusicSound.isPlaying) this.courseMusicSound.play();
+      }
       return this.isPaused;
     }
     stopRace() {
       if (this.finishSequenceActive) {
         this.setFinishSequencePaused(true);
         this.commentaryDirector?.setPaused(true);
+        this.courseMusicSound?.pause();
         return this.finishSequencePaused;
       }
       this.isPaused = true;
       this.commentaryDirector?.setPaused(true);
+      this.courseMusicSound?.pause();
       return this.isPaused;
     }
     isRacePaused() {

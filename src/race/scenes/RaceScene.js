@@ -21,6 +21,7 @@ const WINNER_HERO_DURATION_MS = 1500;
 const WINNER_FINAL_ROTATION_RAD = Phaser.Math.DegToRad(-12);
 const WINNER_FINAL_SCALE_MULTIPLIER = 4;
 const WINNER_SPIN_TURNS = 1;
+const COURSE_MUSIC_VOLUME = 0.22;
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const CAMERA_FIT_OPTIONS = {
@@ -203,6 +204,8 @@ export class RaceScene extends Phaser.Scene {
     this.confettiPieces = [];
     this.uiClickSound = null;
     this.commentaryDirector = null;
+    this.courseMusic = null;
+    this.courseMusicSound = null;
   }
 
   create(data) {
@@ -213,6 +216,7 @@ export class RaceScene extends Phaser.Scene {
     this.trackError = data?.trackError || null;
     this.trackWarning = data?.trackWarning || null;
     this.cacheKeys = data?.cacheKeys || null;
+    this.courseMusic = data?.courseMusic || null;
     const orderedPlacements = [...(this.payload?.outcome?.placements || [])].sort((a, b) => a.place - b.place);
     this.winnerSnailId = orderedPlacements[0]?.snailId || null;
     this.winnerSnailName = orderedPlacements[0]?.snailName || "Unknown";
@@ -230,7 +234,28 @@ export class RaceScene extends Phaser.Scene {
     this.commentaryDirector = new CommentaryDirector(this, {
       raceSeed: this.payload?.raceSeed || "default-seed",
       durationMs: this.motionTimeline.durationMs,
+      finishTriggerTimeMs: this.finishTriggerTimeMs,
     });
+    this.startCourseMusic();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanupAudio, this);
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.cleanupAudio, this);
+  }
+
+  startCourseMusic() {
+    const musicKey = this.courseMusic?.key;
+    if (!musicKey || !this.cache?.audio?.exists?.(musicKey)) return;
+    this.courseMusicSound = this.sound.add(musicKey, {
+      loop: true,
+      volume: COURSE_MUSIC_VOLUME,
+    });
+  }
+
+  cleanupAudio() {
+    if (this.courseMusicSound) {
+      this.courseMusicSound.stop();
+      this.courseMusicSound.destroy();
+      this.courseMusicSound = null;
+    }
   }
 
   handleResize() {
@@ -623,10 +648,20 @@ export class RaceScene extends Phaser.Scene {
     if (this.finishSequenceActive) {
       this.setFinishSequencePaused(!this.finishSequencePaused);
       this.commentaryDirector?.setPaused(this.finishSequencePaused);
+      if (this.courseMusicSound) {
+        if (this.finishSequencePaused) this.courseMusicSound.pause();
+        else if (this.courseMusicSound.isPaused) this.courseMusicSound.resume();
+        else if (!this.courseMusicSound.isPlaying) this.courseMusicSound.play();
+      }
       return this.finishSequencePaused;
     }
     this.isPaused = !this.isPaused;
     this.commentaryDirector?.setPaused(this.isPaused);
+    if (this.courseMusicSound) {
+      if (this.isPaused) this.courseMusicSound.pause();
+      else if (this.courseMusicSound.isPaused) this.courseMusicSound.resume();
+      else if (!this.courseMusicSound.isPlaying) this.courseMusicSound.play();
+    }
     return this.isPaused;
   }
 
@@ -640,10 +675,18 @@ export class RaceScene extends Phaser.Scene {
     if (this.finishSequenceActive) {
       this.setFinishSequencePaused(false);
       this.commentaryDirector?.setPaused(false);
+      if (this.courseMusicSound) {
+        if (this.courseMusicSound.isPaused) this.courseMusicSound.resume();
+        else if (!this.courseMusicSound.isPlaying) this.courseMusicSound.play();
+      }
       return this.finishSequencePaused;
     }
     this.isPaused = false;
     this.commentaryDirector?.setPaused(false);
+    if (this.courseMusicSound) {
+      if (this.courseMusicSound.isPaused) this.courseMusicSound.resume();
+      else if (!this.courseMusicSound.isPlaying) this.courseMusicSound.play();
+    }
     return this.isPaused;
   }
 
@@ -651,10 +694,12 @@ export class RaceScene extends Phaser.Scene {
     if (this.finishSequenceActive) {
       this.setFinishSequencePaused(true);
       this.commentaryDirector?.setPaused(true);
+      this.courseMusicSound?.pause();
       return this.finishSequencePaused;
     }
     this.isPaused = true;
     this.commentaryDirector?.setPaused(true);
+    this.courseMusicSound?.pause();
     return this.isPaused;
   }
 
