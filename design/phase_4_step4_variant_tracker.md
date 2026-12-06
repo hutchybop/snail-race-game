@@ -38,7 +38,7 @@ Scope for each variant:
 ## Checklist (36 variants)
 
 For each variant:
-- [ ] Image created in `public/assets/race/tracks/<variant-key>/`
+- [ ] Image created in `public/assets/race/tracks/<course-slug>/<condition-slug>/`
 - [ ] `lanes.json` created/mapped for that image
 - [ ] Added to `src/race/assets/track-manifest.js`
 
@@ -49,158 +49,158 @@ For each variant:
   - [x] `lanes.json`
   - [x] Manifest
 - `sunbaked-patio-sprint__rain-puddles`
-  - [ ] Image
-  - [ ] `lanes.json`
-  - [ ] Manifest
+  - [x] Image
+  - [x] `lanes.json`
+  - [x] Manifest
 - `sunbaked-patio-sprint__windy-uneven`
-  - [ ] Image
-  - [ ] `lanes.json`
-  - [ ] Manifest
+  - [x] Image
+  - [x] `lanes.json`
+  - [x] Manifest
 - `sunbaked-patio-sprint__dry-loose`
-  - [ ] Image
-  - [ ] `lanes.json`
-  - [ ] Manifest
+  - [x] Image
+  - [x] `lanes.json`
+  - [x] Manifest
 - `sunbaked-patio-sprint__windy-puddles`
-  - [ ] Image
-  - [ ] `lanes.json`
-  - [ ] Manifest
+  - [x] Image
+  - [x] `lanes.json`
+  - [x] Manifest
 - `sunbaked-patio-sprint__rain-uneven`
-  - [ ] Image
-  - [ ] `lanes.json`
-  - [ ] Manifest
+  - [x] Image
+  - [x] `lanes.json`
+  - [x] Manifest
 
 ### 2) `clover-meadow-dash`
 
 - `clover-meadow-dash__dry-flat`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `clover-meadow-dash__rain-puddles`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `clover-meadow-dash__windy-uneven`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `clover-meadow-dash__dry-loose`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `clover-meadow-dash__windy-puddles`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `clover-meadow-dash__rain-uneven`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 
 ### 3) `mossy-garden-switchbacks`
 
 - `mossy-garden-switchbacks__dry-flat`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `mossy-garden-switchbacks__rain-puddles`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `mossy-garden-switchbacks__windy-uneven`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `mossy-garden-switchbacks__dry-loose`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `mossy-garden-switchbacks__windy-puddles`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `mossy-garden-switchbacks__rain-uneven`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 
 ### 4) `damp-compost-circuit`
 
 - `damp-compost-circuit__dry-flat`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `damp-compost-circuit__rain-puddles`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `damp-compost-circuit__windy-uneven`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `damp-compost-circuit__dry-loose`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `damp-compost-circuit__windy-puddles`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `damp-compost-circuit__rain-uneven`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 
 ### 5) `swamp-hollow-bog`
 
 - `swamp-hollow-bog__dry-flat`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `swamp-hollow-bog__rain-puddles`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `swamp-hollow-bog__windy-uneven`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `swamp-hollow-bog__dry-loose`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `swamp-hollow-bog__windy-puddles`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `swamp-hollow-bog__rain-uneven`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 
 ### 6) `terracotta-hairpin-loop`
 
 - `terracotta-hairpin-loop__dry-flat`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `terracotta-hairpin-loop__rain-puddles`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `terracotta-hairpin-loop__windy-uneven`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `terracotta-hairpin-loop__dry-loose`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `terracotta-hairpin-loop__windy-puddles`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 - `terracotta-hairpin-loop__rain-uneven`
-  - [ ] Image
+  - [x] Image
   - [ ] `lanes.json`
   - [ ] Manifest
 
@@ -226,7 +226,7 @@ Context:
 
 Current task:
 1) Find the first unfinished variant in `design/phase_4_step4_variant_tracker.md`.
-2) Create/update assets under `public/assets/race/tracks/<variant-key>/`.
+2) Create/update assets under `public/assets/race/tracks/<course-slug>/<condition-slug>/`.
 3) Ensure `lanes.json` matches that variant's image using the method in `design/course_lanes_gen.md`.
 4) Add/update the manifest entry in `src/race/assets/track-manifest.js`.
 5) Mark checklist boxes in `design/phase_4_step4_variant_tracker.md` for completed items.

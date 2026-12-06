@@ -7,6 +7,7 @@
   - Tracks: `6 courses × 6 conditions = 36` variants
   - Snails: `26` predefined designs
 - Variant key format: `courseSlug__conditionSlug`
+- Track asset folder structure: `public/assets/race/tracks/<course-slug>/<condition-slug>/`
 - Current pilot: `sunbaked-patio-sprint__dry-flat` (real seeded condition combo).
 
 ## What’s Implemented
@@ -21,9 +22,9 @@
   - deleted `src/race/systems/track-generator.js`
   - deleted `src/race/course-config/*`
 - Golden pilot folder scaffolded:
-  - `public/assets/race/tracks/sunbaked-patio-sprint__dry-flat/`
+  - `public/assets/race/tracks/sunbaked-patio-sprint/dry-flat/`
   - contains:
-    - `sunbaked-patio-sprint_dry_flat.png`
+    - `sunbaked-patio-sprint__dry-flat.png`
     - `lanes.json` (currently authored placeholder, 8 lanes, clockwise)
     - `README.md`
 
@@ -46,8 +47,8 @@
 - `src/race/scenes/BootScene.js`
 - `src/race/scenes/RaceScene.js`
 - `src/race/systems/camera-fit.js`
-- `public/assets/race/tracks/sunbaked-patio-sprint__dry-flat/lanes.json`
-- `public/assets/race/tracks/sunbaked-patio-sprint__dry-flat/sunbaked-patio-sprint_dry_flat.png`
+- `public/assets/race/tracks/sunbaked-patio-sprint/dry-flat/lanes.json`
+- `public/assets/race/tracks/sunbaked-patio-sprint/dry-flat/sunbaked-patio-sprint__dry-flat.png`
 
 ## If Continuing in New Context (next steps)
 1. Verify `/race` renders after hard refresh.

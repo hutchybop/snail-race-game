@@ -277,8 +277,14 @@ Locked details are documented in `design/phase2_motion_contract.md`.
 - Integrate **26** predefined snail assets (no procedural snail rendering)
 - Stable snail-to-asset mapping by identity key
 - Lane-follow movement + orientation + baseline anim polish
+- Lock the canonical snail sizing contract used by course art + lane authoring:
+  - `SNAIL_WIDTH_PX = 44` (cross-track footprint in source-space coordinates)
+  - `SNAIL_GAP_PX = 8`
+  - `EDGE_MARGIN_PX = 12` (each side of race surface)
+  - `MIN_TRACK_WIDTH_PX = 432`
+- Ensure snail render scale resolves to the 44px contract in canonical track space so 8-racer spacing remains valid on every authored variant.
 
-**Sign-off:** each snail always uses its authored design and remains readable in motion.
+**Sign-off:** each snail always uses its authored design, obeys the 44px sizing contract in canonical space, and remains readable in motion.
 
 ## Phase 6: Conditions + Weather + Mid-Race FX
 

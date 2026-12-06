@@ -194,7 +194,7 @@ Rules:
 - set startLine parallel to finish line and slightly forward along the lap
 
 Please update:
-public/assets/race/tracks/<TRACK_NAME>/lanes.json
+public/assets/race/tracks/<COURSE_SLUG>/<CONDITION_SLUG>/lanes.json
 
 Here are the points:
 <PASTE JSON HERE>

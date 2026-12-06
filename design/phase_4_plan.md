@@ -59,16 +59,20 @@ src/race/
 
 public/assets/race/
   tracks/
-    <variant-key>/
-      background.png
-      track.png
-      fx.png                          (optional)
-      lanes.json                      (authored lane paths + gates)
+    <course-slug>/
+      <condition-slug>/
+        <variant-key>.png             (or background.png)
+        track.png
+        fx.png                        (optional)
+        lanes.json                    (authored lane paths + gates)
 ```
 
 `<variant-key>` format:
 - `courseSlug__conditionSlug`
 - example: `sunbaked-patio-sprint__dry-flat`
+
+Path example:
+- `public/assets/race/tracks/sunbaked-patio-sprint/dry-flat/sunbaked-patio-sprint__dry-flat.png`
 
 ---
 
@@ -160,7 +164,7 @@ Phase 4 complete when all are true:
 When adding future content:
 
 1. Add/update course/condition in DB seed data (existing workflow).
-2. Author new variant assets under `public/assets/race/tracks/<variant-key>/`.
+2. Author new variant assets under `public/assets/race/tracks/<course-slug>/<condition-slug>/`.
 3. Add manifest entry for `<variant-key>`.
 4. Run lane/bounds validation checks.
 5. Smoke test 3/5/8 lanes + resize.
