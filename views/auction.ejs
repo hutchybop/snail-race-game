@@ -120,3 +120,51 @@
     </div>
   </div>
 </div>
+
+<div class="container mb-4">
+  <div class="card">
+    <div class="card-header">
+      <h5 class="mb-0">Host Selector</h5>
+    </div>
+    <div class="card-body">
+      <div class="row g-3 align-items-stretch">
+        <div class="col-12 col-lg-7">
+          <p class="text-muted mb-3">
+            Pick how many players are in the auction, then choose a random host number.
+          </p>
+          <form id="hostSelectorForm" class="row g-3 align-items-end" novalidate>
+            <div class="col-12 col-md-7">
+              <label for="playerCount" class="form-label">Number of Players</label>
+              <input
+                type="number"
+                id="playerCount"
+                class="form-control"
+                min="1"
+                max="50"
+                step="1"
+                value="4"
+                required
+              >
+            </div>
+            <div class="col-12 col-md-5">
+              <button type="submit" class="btn btn-success w-100">Choose Host</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="col-12 col-lg-5">
+          <div id="hostSelectorResult" class="h-100 border rounded p-3 bg-light">
+            <div class="display-6 fw-bold mb-2">
+              Host Number: <span id="hostNumberResult">—</span>
+            </div>
+            <p id="hostSloganResult" class="mb-0 fw-semibold text-muted">
+              Choose Host to reveal the lucky number.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/javascripts/host-selector.js"></script>

@@ -6,26 +6,19 @@
     <div class="col-12 col-lg-6">
       <div class="card text-center">
         <div class="card-header">
-          <div class="game-header-grid">
-            <span></span>
-            <h4 id="gameTitle" class="mb-0">Snail Racing Game</h4>
-            <span id="gamesLeftBadge" class="badge rounded-pill text-bg-primary">
-              ~10 games
-            </span>
-          </div>
-          <p class="mb-0 mt-2">A simple race day game — start fresh or continue when available.</p>
+          <h4 id="gameTitle" class="mb-0">Snail Racing Game</h4>
+          <p class="mb-0 mt-2">Where the racing is slow, but the stakes are high</p>
         </div>
         <div class="card-body">
-          <% if (hasActiveGame) { %>
-            <a class="btn btn-success mb-2" href="<%= continuePath %>">
-              Continue Game (Race <%= currentRaceNumber %>)
-            </a><br>
-          <% } %>
-          <div class="d-flex justify-content-center gap-2 flex-wrap">
+          <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
+            <% if (hasActiveGame) { %>
+              <a class="btn btn-success" href="<%= continuePath %>">
+                Continue Game (Race <%= currentRaceNumber %>)
+              </a>
+            <% } %>
             <form action="/game/start" method="post" class="d-inline">
               <button type="submit" class="btn btn-primary">Start New Game</button>
             </form>
-            <a class="btn btn-outline-secondary" href="#">Scraper</a>
           </div>
         </div>
       </div>
@@ -33,7 +26,7 @@
   </div>
 </div>
 
-<!-- Static rules and tips panel. -->
+<!-- Static host guidance panel. -->
 <div class="container mt-3 mb-3">
   <div class="row">
     <div class="col-12 col-lg-6 mb-3 mb-lg-0">
@@ -43,14 +36,14 @@
         </div>
         <div class="card-body">
           <ul class="list-group list-group-flush">
-            <li class="list-group-item">Each player starts with £100.00.</li>
-            <li class="list-group-item">There are 10 races in total.</li>
-            <li class="list-group-item">Minimum bet is £1.00 per race.</li>
-            <li class="list-group-item">Winnings are rounded to the nearest £1.00.</li>
-            <li class="list-group-item">Winning bets return stake + profit.</li>
-            <li class="list-group-item">Bet on as many snails as you like.</li>
-            <li class="list-group-item"><strong>Most money at the end wins.</strong></li>
-            <li class="list-group-item">Play fair — no peeking at results early.</li>
+            <li class="list-group-item">Each player starts with £200.00</li>
+            <li class="list-group-item">Total 10 races</li>
+            <li class="list-group-item">Minimum bet is £1.00</li>
+            <li class="list-group-item">Winnings given to the nearest £1.00 (e.g £2.35 = £2.00 or £5.50 = £6.00)</li>
+            <li class="list-group-item">Winning bets will return the original stake as well as the winnings</li>
+            <li class="list-group-item">Bet on as many snails as you like</li>
+            <li class="list-group-item"><strong>Have the most money at the end to win!</strong></li>
+            <li class="list-group-item">Integrity is important to the game! Do not cheat</li>
           </ul>
         </div>
       </div>
@@ -63,12 +56,35 @@
         </div>
         <div class="card-body">
           <ul class="list-group list-group-flush">
-            <li class="list-group-item">Track snail number and lane each race.</li>
-            <li class="list-group-item">Compare form before placing bets.</li>
-            <li class="list-group-item">Don’t save all bets for the final race.</li>
-            <li class="list-group-item">Watch race distance and surface.</li>
-            <li class="list-group-item">Decimal odds: 3.5 means £3.50 return per £1.</li>
-            <li class="list-group-item">If no odds show, that runner may be withdrawn.</li>
+            <li class="list-group-item">Take a note of the snail number</li>
+            <li class="list-group-item">Look at all the stats</li>
+            <li class="list-group-item">Don't leave all your betting untill the last race, it might be too late by then</li>
+            <li class="list-group-item">Use the relationship card to match race conditions with key stats</li>
+            <li class="list-group-item">Odds are decimal:- e.g 6 = 6/1 or 2.5 = 5/2</li>
+            <li class="list-group-item">e.g. 3.5 = £3.50 returned per £1 stake</li>
+            <li class="list-group-item">Keep an eye on the starting and current odds - They might change!</li>
+            <li class="list-group-item">Spread risk across races — avoid going all-in too early.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mt-3">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h4 class="mb-0" id="stableAuction">Stable Auction</h4>
+        </div>
+        <div class="card-body">
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item">Has a 60% chance of appearing each race</li>
+            <li class="list-group-item">Betters can take part in a Stable Auction - Host led</li>
+            <li class="list-group-item">If everybody wants to take part, a host will be chosen at random.</li>
+            <li class="list-group-item">Winner gets to apply the given stat to any snail</li>
+            <li class="list-group-item">When applied, suitability and current odds are recalculated for that race</li>
+            <li class="list-group-item">Starting odds stay fixed; updated odds are shown for more betting</li>
+            <li class="list-group-item">Second round of betting then happens - If you dare!</li>
           </ul>
         </div>
       </div>

@@ -4,10 +4,9 @@ Simple working notes for this project. Add to this file as needed.
 
 ## Local Run Commands
 
-- Dev server (watch mode): `nodemon`  
-  (Alternative: `npm run dev`)
-- Normal start: `node app.js`  
-  (Alternative: `npm start`)
+- Dev server (nodemon, preferred): `npx nodemon app.js`
+- Dev server (Node watch mode): `npm run dev`
+- Normal start: `npm start`
 
 ## Phaser Build Commands
 
@@ -22,7 +21,7 @@ Phaser race code is bundled from `src/race/` to `public/build/race.bundle.js`.
 
 ## Recommended Workflow
 
-- If you only changed backend/EJS: run `nodemon` only.
+- If you only changed backend/EJS: run `npx nodemon app.js` only.
 - If you changed Phaser files in `src/race/`: run both:
-  1. `nodemon`
+  1. `npx nodemon app.js`
   2. `npm run dev:race-client`

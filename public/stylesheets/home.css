@@ -1,17 +1,7 @@
 /* Home-page-only styles (used by views/home.ejs). */
 #gameTitle,
 #tips,
-#rules {
+#rules,
+#stableAuction {
   font-weight: 700;
-}
-
-.game-header-grid {
-  /* Center title while keeping badge aligned right. */
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-}
-
-#gamesLeftBadge {
-  justify-self: end;
 }
