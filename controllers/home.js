@@ -604,19 +604,27 @@ const isTruthyFlag = (value) => {
   return normalized === "1" || normalized === "true" || normalized === "yes" || normalized === "on";
 };
 
+const getSnailAssetNumber = (raceNumber) => {
+  const parsed = Number.parseInt(String(raceNumber), 10);
+  if (Number.isNaN(parsed) || parsed < 1) return "01";
+  return String(Math.min(parsed, 26)).padStart(2, "0");
+};
+
 const getSnailAssetDescriptor = ({ snail, index, forcePilotSnailAssets = false }) => {
   if (forcePilotSnailAssets) {
-    const pilotIndex = index % 2 === 0 ? 1 : 2;
-    const pilotKey = `pilot-snail-0${pilotIndex}`;
+    const pilotKeys = ["pilot-snail-01", "pilot-snail-02"];
+    const pilotKey = pilotKeys[index % pilotKeys.length];
     return {
       spriteKey: pilotKey,
       imagePath: `/assets/race/snails/${pilotKey}.png`,
     };
   }
 
+  const snailAssetNumber = getSnailAssetNumber(snail?.race_number);
+  const snailAssetKey = `snail-${snailAssetNumber}`;
   return {
-    spriteKey: `snail-${snail.race_number}`,
-    imagePath: "/images/snail.png",
+    spriteKey: snailAssetKey,
+    imagePath: `/assets/race/snails/${snailAssetKey}.png`,
   };
 };
 
