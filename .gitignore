@@ -1,6 +1,18 @@
-update_git.sh
+# Dependencies
 node_modules/
+
+# Local environment and secrets
 .env
+.env.*
+!.env.example
+
+# Local OS files and logs
 .DS_Store
 *.log
 npm-debug.log*
+
+# Local coverage output
+coverage/
+
+# Personal git helper script
+update_git.sh
