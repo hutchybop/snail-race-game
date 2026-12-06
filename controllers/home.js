@@ -579,6 +579,14 @@ const serializeForJsonScriptTag = (value) =>
     return escapedChars[character] || character;
   });
 
+const getOptionalNumericEnv = (value) => {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = Number.parseInt(trimmed, 10);
+  return Number.isNaN(parsed) ? null : parsed;
+};
+
 const createRaceSnapshot = async (raceNumber) => {
   // Build one race snapshot so betting/race/results stay in sync.
   const [courses, raceConditions, snails] = await Promise.all([
@@ -591,9 +599,29 @@ const createRaceSnapshot = async (raceNumber) => {
     throw new Error("Missing seed data for courses, race conditions, or snails.");
   }
 
+  const canForceTrackVariant = process.env.NODE_ENV !== "production";
+  const forcedCourseName = process.env.FORCE_COURSE_NAME?.trim();
+  const forcedWeather = getOptionalNumericEnv(process.env.FORCE_WEATHER);
+  const forcedObstacle = getOptionalNumericEnv(process.env.FORCE_OBSTACLE);
+
   // Race field size is random between 3 and 8 (capped by available snails).
-  const selectedCourse = getRandomItem(courses);
-  const selectedConditions = getRandomItem(raceConditions);
+  let selectedCourse = getRandomItem(courses);
+  if (canForceTrackVariant && forcedCourseName) {
+    const matchedCourse = courses.find((course) => course.name === forcedCourseName);
+    if (matchedCourse) selectedCourse = matchedCourse;
+  }
+
+  let selectedConditions = getRandomItem(raceConditions);
+  if (canForceTrackVariant && (forcedWeather !== null || forcedObstacle !== null)) {
+    const matchedConditions = raceConditions.find((condition) => {
+      const weatherMatches = forcedWeather === null || condition.weather === forcedWeather;
+      const obstacleMatches = forcedObstacle === null || condition.obstacle === forcedObstacle;
+      return weatherMatches && obstacleMatches;
+    });
+
+    if (matchedConditions) selectedConditions = matchedConditions;
+  }
+
   const requestedSnailCount = Math.floor(Math.random() * 6) + 3;
   const snailCount = Math.min(requestedSnailCount, snails.length);
   const selectedSnails = getRandomUniqueItems(snails, snailCount);

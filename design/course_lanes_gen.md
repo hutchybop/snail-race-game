@@ -199,3 +199,124 @@ public/assets/race/tracks/<COURSE_SLUG>/<CONDITION_SLUG>/lanes.json
 Here are the points:
 <PASTE JSON HERE>
 ```
+
+---
+
+## 6) Temporary forced track selection for lane-authoring sessions
+
+To avoid cycling through random races, a temporary local-only override has been added in `controllers/home.js`.
+
+### What was changed
+
+- Added optional env vars read during race snapshot creation:
+  - `FORCE_COURSE_NAME` (exact course name from DB)
+  - `FORCE_WEATHER` (numeric weather value)
+  - `FORCE_OBSTACLE` (numeric obstacle value)
+- These overrides are only active when `NODE_ENV !== "production"`.
+- If vars are missing/invalid, normal random selection is used.
+
+### How to use
+
+1. Start server with one of the commands below.
+2. Start a **new game** so a new race snapshot is created with forced values.
+3. Map lanes for that shown variant.
+
+### Condition numeric map (used in commands)
+
+- `dry-flat` = `FORCE_WEATHER=2 FORCE_OBSTACLE=10`
+- `rain-puddles` = `FORCE_WEATHER=6 FORCE_OBSTACLE=2`
+- `windy-uneven` = `FORCE_WEATHER=9 FORCE_OBSTACLE=5`
+- `dry-loose` = `FORCE_WEATHER=3 FORCE_OBSTACLE=8`
+- `windy-puddles` = `FORCE_WEATHER=8 FORCE_OBSTACLE=3`
+- `rain-uneven` = `FORCE_WEATHER=5 FORCE_OBSTACLE=6`
+
+### Exact commands (all 36 variants)
+
+#### Sunbaked Patio Sprint
+
+```bash
+FORCE_COURSE_NAME="Sunbaked Patio Sprint" FORCE_WEATHER=2 FORCE_OBSTACLE=10 npm run dev
+FORCE_COURSE_NAME="Sunbaked Patio Sprint" FORCE_WEATHER=6 FORCE_OBSTACLE=2 npm run dev
+FORCE_COURSE_NAME="Sunbaked Patio Sprint" FORCE_WEATHER=9 FORCE_OBSTACLE=5 npm run dev
+FORCE_COURSE_NAME="Sunbaked Patio Sprint" FORCE_WEATHER=3 FORCE_OBSTACLE=8 npm run dev
+FORCE_COURSE_NAME="Sunbaked Patio Sprint" FORCE_WEATHER=8 FORCE_OBSTACLE=3 npm run dev
+FORCE_COURSE_NAME="Sunbaked Patio Sprint" FORCE_WEATHER=5 FORCE_OBSTACLE=6 npm run dev
+```
+
+#### Clover Meadow Dash
+
+```bash
+FORCE_COURSE_NAME="Clover Meadow Dash" FORCE_WEATHER=2 FORCE_OBSTACLE=10 npm run dev
+FORCE_COURSE_NAME="Clover Meadow Dash" FORCE_WEATHER=6 FORCE_OBSTACLE=2 npm run dev
+FORCE_COURSE_NAME="Clover Meadow Dash" FORCE_WEATHER=9 FORCE_OBSTACLE=5 npm run dev
+FORCE_COURSE_NAME="Clover Meadow Dash" FORCE_WEATHER=3 FORCE_OBSTACLE=8 npm run dev
+FORCE_COURSE_NAME="Clover Meadow Dash" FORCE_WEATHER=8 FORCE_OBSTACLE=3 npm run dev
+FORCE_COURSE_NAME="Clover Meadow Dash" FORCE_WEATHER=5 FORCE_OBSTACLE=6 npm run dev
+```
+
+#### Mossy Garden Switchbacks
+
+```bash
+FORCE_COURSE_NAME="Mossy Garden Switchbacks" FORCE_WEATHER=2 FORCE_OBSTACLE=10 npm run dev
+FORCE_COURSE_NAME="Mossy Garden Switchbacks" FORCE_WEATHER=6 FORCE_OBSTACLE=2 npm run dev
+FORCE_COURSE_NAME="Mossy Garden Switchbacks" FORCE_WEATHER=9 FORCE_OBSTACLE=5 npm run dev
+FORCE_COURSE_NAME="Mossy Garden Switchbacks" FORCE_WEATHER=3 FORCE_OBSTACLE=8 npm run dev
+FORCE_COURSE_NAME="Mossy Garden Switchbacks" FORCE_WEATHER=8 FORCE_OBSTACLE=3 npm run dev
+FORCE_COURSE_NAME="Mossy Garden Switchbacks" FORCE_WEATHER=5 FORCE_OBSTACLE=6 npm run dev
+```
+
+#### Damp Compost Circuit
+
+```bash
+FORCE_COURSE_NAME="Damp Compost Circuit" FORCE_WEATHER=2 FORCE_OBSTACLE=10 npm run dev
+FORCE_COURSE_NAME="Damp Compost Circuit" FORCE_WEATHER=6 FORCE_OBSTACLE=2 npm run dev
+FORCE_COURSE_NAME="Damp Compost Circuit" FORCE_WEATHER=9 FORCE_OBSTACLE=5 npm run dev
+FORCE_COURSE_NAME="Damp Compost Circuit" FORCE_WEATHER=3 FORCE_OBSTACLE=8 npm run dev
+FORCE_COURSE_NAME="Damp Compost Circuit" FORCE_WEATHER=8 FORCE_OBSTACLE=3 npm run dev
+FORCE_COURSE_NAME="Damp Compost Circuit" FORCE_WEATHER=5 FORCE_OBSTACLE=6 npm run dev
+```
+
+#### Swamp Hollow Bog
+
+```bash
+FORCE_COURSE_NAME="Swamp Hollow Bog" FORCE_WEATHER=2 FORCE_OBSTACLE=10 npm run dev
+FORCE_COURSE_NAME="Swamp Hollow Bog" FORCE_WEATHER=6 FORCE_OBSTACLE=2 npm run dev
+FORCE_COURSE_NAME="Swamp Hollow Bog" FORCE_WEATHER=9 FORCE_OBSTACLE=5 npm run dev
+FORCE_COURSE_NAME="Swamp Hollow Bog" FORCE_WEATHER=3 FORCE_OBSTACLE=8 npm run dev
+FORCE_COURSE_NAME="Swamp Hollow Bog" FORCE_WEATHER=8 FORCE_OBSTACLE=3 npm run dev
+FORCE_COURSE_NAME="Swamp Hollow Bog" FORCE_WEATHER=5 FORCE_OBSTACLE=6 npm run dev
+```
+
+#### Terracotta Hairpin Loop
+
+```bash
+FORCE_COURSE_NAME="Terracotta Hairpin Loop" FORCE_WEATHER=2 FORCE_OBSTACLE=10 npm run dev
+FORCE_COURSE_NAME="Terracotta Hairpin Loop" FORCE_WEATHER=6 FORCE_OBSTACLE=2 npm run dev
+FORCE_COURSE_NAME="Terracotta Hairpin Loop" FORCE_WEATHER=9 FORCE_OBSTACLE=5 npm run dev
+FORCE_COURSE_NAME="Terracotta Hairpin Loop" FORCE_WEATHER=3 FORCE_OBSTACLE=8 npm run dev
+FORCE_COURSE_NAME="Terracotta Hairpin Loop" FORCE_WEATHER=8 FORCE_OBSTACLE=3 npm run dev
+FORCE_COURSE_NAME="Terracotta Hairpin Loop" FORCE_WEATHER=5 FORCE_OBSTACLE=6 npm run dev
+```
+
+---
+
+## 7) After lane work is complete: how to revert
+
+You have two options:
+
+1. **No-code revert (recommended for now):** stop using force vars and run normally.
+   - Example:
+   ```bash
+   npm run dev
+   ```
+   This immediately returns to random course/condition selection.
+
+2. **Full code revert:** remove the temporary override logic from `controllers/home.js`.
+   - If using git:
+   ```bash
+   git restore controllers/home.js
+   ```
+   - Or manually delete:
+     - `getOptionalNumericEnv` helper
+     - `FORCE_*` env reads
+     - forced selection branches inside `createRaceSnapshot`
