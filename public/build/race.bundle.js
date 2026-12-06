@@ -139484,6 +139484,16 @@
       this.trackWarning = resolvedTrackAssets.trackWarning;
       this.cacheKeys = resolvedTrackAssets.cacheKeys;
       queueTrackPackPreload(this, resolvedTrackAssets);
+      const snailEntries = Array.isArray(this.bootPayload?.snails) ? this.bootPayload.snails : [];
+      const loadedSpriteKeys = /* @__PURE__ */ new Set();
+      snailEntries.forEach((snail) => {
+        const spriteKey = snail?.assets?.spriteKey;
+        const imagePath = snail?.assets?.imagePath;
+        if (typeof spriteKey === "string" && spriteKey.trim() && !loadedSpriteKeys.has(spriteKey) && typeof imagePath === "string" && imagePath.trim()) {
+          loadedSpriteKeys.add(spriteKey);
+          this.load.image(spriteKey, imagePath);
+        }
+      });
     }
     create() {
       if (this.trackPack && !this.cache.json.exists(this.cacheKeys.lanes)) {
@@ -139838,6 +139848,10 @@
     start: 16777215,
     finish: 16769154
   };
+  var SNAIL_ART_FORWARD_OFFSET_RAD = Math.PI / 2;
+  var SNAIL_WIDTH_TO_LANE_RATIO = 1.6;
+  var SNAIL_SCALE_MIN = 0.12;
+  var SNAIL_SCALE_MAX = 1;
   var clamp2 = (value, min, max) => Math.min(Math.max(value, min), max);
   var CAMERA_FIT_OPTIONS = {
     mode: "fill",
@@ -140156,20 +140170,29 @@
       this.snailSprites = this.motionTimeline.snails.map((timelineEntry) => {
         const snail = snailById.get(timelineEntry.snailId);
         const container = this.add.container(0, 0);
-        const body = this.add.ellipse(0, 0, 36, 24, 9133302, 1).setStrokeStyle(2, 2042167, 0.75);
-        const shell = this.add.circle(-6, 0, 8, 16096779, 1).setStrokeStyle(2, 8138002, 0.6);
-        const label = this.add.text(0, -20, `${snail.raceNumber}`, {
+        const spriteKey = snail?.assets?.spriteKey;
+        const hasTexture = typeof spriteKey === "string" && this.textures.exists(spriteKey);
+        const snailSprite = hasTexture ? this.add.image(0, 0, spriteKey).setOrigin(0.5) : this.add.ellipse(0, 0, 36, 24, 9133302, 1).setStrokeStyle(2, 2042167, 0.75);
+        if (!hasTexture) {
+          const fallbackShell = this.add.circle(-6, 0, 8, 16096779, 1).setStrokeStyle(2, 8138002, 0.6);
+          container.add(fallbackShell);
+        }
+        const label = this.add.text(0, -10, `${snail.raceNumber}`, {
           fontFamily: "Ubuntu, Arial, sans-serif",
-          fontSize: "12px",
+          fontSize: "8px",
+          fontStyle: "700",
           color: "#111827",
-          backgroundColor: "#ffffffcc",
-          padding: { x: 5, y: 2 }
+          stroke: "#ffffff",
+          strokeThickness: 2
         }).setOrigin(0.5);
-        container.add([body, shell, label]);
+        label.setDepth(10);
+        container.add([snailSprite, label]);
         return {
           snailId: timelineEntry.snailId,
           lane: timelineEntry.lane,
           sprite: container,
+          snailImage: snailSprite,
+          label,
           keyframes: timelineEntry.keyframes
         };
       });
@@ -140181,7 +140204,17 @@
         const laneCurve = this.getLaneCurveFor(entry.lane);
         const startPoint = laneCurve.getPoint(0);
         entry.sprite.setPosition(startPoint.x, startPoint.y);
-        entry.sprite.setScale(clamp2(this.trackLayout.laneWidth / 15, 0.52, 1.06));
+        const textureFrame = entry.snailImage?.frame;
+        const sourceWidth = textureFrame?.realWidth || textureFrame?.width || 64;
+        const targetWidth = this.trackLayout.laneWidth * SNAIL_WIDTH_TO_LANE_RATIO;
+        const scale = clamp2(targetWidth / sourceWidth, SNAIL_SCALE_MIN, SNAIL_SCALE_MAX);
+        entry.snailImage?.setScale(scale);
+        const renderedWidth = sourceWidth * scale;
+        const labelOffsetY = -(renderedWidth * 0.08);
+        entry.label?.setPosition(0, labelOffsetY);
+        const labelFontSize = clamp2(renderedWidth * 0.22, 8, 14);
+        entry.label?.setFontSize(labelFontSize);
+        entry.label?.setStroke("#ffffff", clamp2(renderedWidth * 0.06, 2, 3));
       });
     }
     togglePause() {
@@ -140204,7 +140237,7 @@
         const wobbleNormal = new import_phaser3.default.Math.Vector2(-tangent.y, tangent.x).normalize();
         const wobble = Math.sin(elapsedMs / 120 * Math.PI * 2 + laneIndex) * 1.2;
         entry.sprite.setPosition(point.x + wobbleNormal.x * wobble, point.y + wobbleNormal.y * wobble);
-        entry.sprite.setRotation(Math.atan2(tangent.y, tangent.x));
+        entry.sprite.setRotation(Math.atan2(tangent.y, tangent.x) + SNAIL_ART_FORWARD_OFFSET_RAD);
       });
     }
     getLaneCurveFor(laneNumber) {

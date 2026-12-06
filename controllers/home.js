@@ -450,7 +450,14 @@ const buildRaceSeed = ({ raceNumber, course, conditions, placements }) => {
   return createHash("sha256").update(JSON.stringify(seedMaterial)).digest("hex").slice(0, 16);
 };
 
-const buildAnimationPayload = ({ raceNumber, course, conditions, snails, placements }) => {
+const buildAnimationPayload = ({
+  raceNumber,
+  course,
+  conditions,
+  snails,
+  placements,
+  forcePilotSnailAssets = false,
+}) => {
   const durationMs = getRaceDurationMs(course.distance);
   const snailIdByKey = new Map();
 
@@ -458,6 +465,12 @@ const buildAnimationPayload = ({ raceNumber, course, conditions, snails, placeme
     const snailId = getSafeSnailId(snail, index);
     const key = `${snail.name}::${snail.race_number}`;
     snailIdByKey.set(key, snailId);
+
+    const assetDescriptor = getSnailAssetDescriptor({
+      snail,
+      index,
+      forcePilotSnailAssets,
+    });
 
     return {
       id: snailId,
@@ -477,10 +490,7 @@ const buildAnimationPayload = ({ raceNumber, course, conditions, snails, placeme
         heavy: snail.heavy,
         muddy: snail.muddy,
       },
-      assets: {
-        spriteKey: `snail-${snail.race_number}`,
-        imagePath: "/images/snail.png",
-      },
+      assets: assetDescriptor,
     };
   });
 
@@ -585,6 +595,29 @@ const getOptionalNumericEnv = (value) => {
   if (!trimmed) return null;
   const parsed = Number.parseInt(trimmed, 10);
   return Number.isNaN(parsed) ? null : parsed;
+};
+
+const isTruthyFlag = (value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value !== "string") return false;
+  const normalized = value.trim().toLowerCase();
+  return normalized === "1" || normalized === "true" || normalized === "yes" || normalized === "on";
+};
+
+const getSnailAssetDescriptor = ({ snail, index, forcePilotSnailAssets = false }) => {
+  if (forcePilotSnailAssets) {
+    const pilotIndex = index % 2 === 0 ? 1 : 2;
+    const pilotKey = `pilot-snail-0${pilotIndex}`;
+    return {
+      spriteKey: pilotKey,
+      imagePath: `/assets/race/snails/${pilotKey}.png`,
+    };
+  }
+
+  return {
+    spriteKey: `snail-${snail.race_number}`,
+    imagePath: "/images/snail.png",
+  };
 };
 
 const createRaceSnapshot = async (raceNumber) => {
@@ -914,12 +947,18 @@ module.exports.race = async (req, res) => {
     await game.save();
   }
 
+  const allowDevForcing = process.env.NODE_ENV !== "production";
+  const forcePilotSnailAssets =
+    allowDevForcing &&
+    (isTruthyFlag(process.env.FORCE_PILOT_SNAIL_ASSETS) || isTruthyFlag(req.query.pilotSnails));
+
   const animationPayload = buildAnimationPayload({
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,
     snails: currentRace.snails,
     placements: currentRace.result.placements,
+    forcePilotSnailAssets,
   });
   const isProduction = process.env.NODE_ENV === "production";
   if (!isProduction) {

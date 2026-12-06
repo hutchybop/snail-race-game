@@ -22,6 +22,23 @@ export class BootScene extends Phaser.Scene {
     this.cacheKeys = resolvedTrackAssets.cacheKeys;
 
     queueTrackPackPreload(this, resolvedTrackAssets);
+
+    const snailEntries = Array.isArray(this.bootPayload?.snails) ? this.bootPayload.snails : [];
+    const loadedSpriteKeys = new Set();
+    snailEntries.forEach((snail) => {
+      const spriteKey = snail?.assets?.spriteKey;
+      const imagePath = snail?.assets?.imagePath;
+      if (
+        typeof spriteKey === "string" &&
+        spriteKey.trim() &&
+        !loadedSpriteKeys.has(spriteKey) &&
+        typeof imagePath === "string" &&
+        imagePath.trim()
+      ) {
+        loadedSpriteKeys.add(spriteKey);
+        this.load.image(spriteKey, imagePath);
+      }
+    });
   }
 
   create() {
