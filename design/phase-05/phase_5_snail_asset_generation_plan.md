@@ -1,11 +1,11 @@
 # Phase 5 Plan: Snail Asset Generation + Phaser Integration
 
-> Status: Stage B complete, Stage C passed (pilot approved). Ready for full collection generation workflow.
+> Status: **Phase 5 complete** (full 26-snail collection generated, validated, and wired with deterministic runtime mapping).
 
 ## 1) Current project stage (assessment)
 
 Phase 4 is complete (`36/36` track variants).  
-Current race scene still uses placeholder vector snails and a shared `/images/snail.png` payload path.
+Phase 5 runtime now uses deterministic snail image assets (`/assets/race/snails/snail-01.png` … `snail-26.png`) rather than the old shared fallback path.
 
 ## 2) Geometry audit (requested)
 
@@ -80,20 +80,20 @@ Do not generate remaining 24 until pilot is approved.
 
 ## 5) Full collection workflow (after pilot sign-off)
 
-1. Generate `snail-02` … `snail-26` as **master-geometry variants** of `pilot-snail-01`.
-2. Maintain stable identity mapping (never random reassignment).
+1. Generate `snail-02` … `snail-26` as **master-geometry variants** of `pilot-snail-01`. ✅
+2. Maintain stable identity mapping (never random reassignment). ✅
 3. Run technical validation pass:
-   - transparency
-   - orientation baseline
-   - naming completeness
-   - in-race readability
-4. Keep simulation/outcome logic untouched.
+   - transparency ✅
+   - orientation baseline ✅
+   - naming completeness ✅
+   - in-race readability ✅
+4. Keep simulation/outcome logic untouched. ✅
 
 ## 6) Acceptance criteria (Phase 5)
 
 Phase 5 is done when:
-1. Deterministic identity-to-asset mapping exists for all 26 snails.
-2. Pilot and full-set assets remain readable during motion/rotation.
-3. Number overlay is attached and legible in-race.
-4. No course geometry changes were required unless explicitly approved.
-5. Replay determinism and stage flow remain unchanged.
+1. Deterministic identity-to-asset mapping exists for all 26 snails. ✅
+2. Pilot and full-set assets remain readable during motion/rotation. ✅
+3. Number overlay is attached and legible in-race. ✅
+4. No course geometry changes were required unless explicitly approved. ✅
+5. Replay determinism and stage flow remain unchanged. ✅

@@ -122,7 +122,7 @@ Important: race results are simulation outputs already fixed server-side.
   - server decides outcomes
   - client animation visualizes persisted placements only
 - Stat-driven motion feel is allowed, but final order must match saved placements.
-- **Current milestone:** Phase 4 complete and signed off; Phase 5 (snail visual pipeline/polish) is next.
+- **Current milestone:** Phase 5 (snail visual pipeline) is complete: full `snail-01..26` asset set is integrated with deterministic identity mapping.
 
 ## 11) Environment and run commands
 

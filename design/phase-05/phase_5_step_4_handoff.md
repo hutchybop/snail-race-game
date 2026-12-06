@@ -80,10 +80,10 @@ Stage status:
 
 ## 5) What remains before full rollout
 
-No blocker for **asset generation** itself.
-
-Before full runtime adoption of all 26, a later code step is still needed:
-- replace non-pilot fallback mapping (`/images/snail.png`) with deterministic mapping to `snail-01..26.png`.
+This handoff item is now complete:
+- Full set `snail-01.png` … `snail-26.png` is present under `public/assets/race/snails/`.
+- Runtime mapping now uses deterministic identity mapping to `/assets/race/snails/snail-01..26.png`.
+- Non-pilot `/images/snail.png` fallback was removed from active race payload usage.
 
 ## 6) GPT-6 Luna generation method (for remaining snails)
 

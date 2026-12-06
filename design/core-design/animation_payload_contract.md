@@ -78,7 +78,7 @@ This document defines the formal contract between the Express backend and the Ph
       },
       "assets": {
         "spriteKey": "snail-12",
-        "imagePath": "/images/snail.png"
+        "imagePath": "/assets/race/snails/snail-12.png"
       }
     }
   ],
