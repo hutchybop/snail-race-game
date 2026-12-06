@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { queueTrackPackPreload, resolveTrackRuntimeAssets } from "../assets/track-runtime";
+import { getPassACommentaryClips } from "../assets/commentary-manifest";
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -23,6 +24,9 @@ export class BootScene extends Phaser.Scene {
 
     queueTrackPackPreload(this, resolvedTrackAssets);
     this.load.audio("ui-click", "/assets/race/effects/ui-click.wav");
+    getPassACommentaryClips().forEach((clip) => {
+      this.load.audio(clip.key, clip.path);
+    });
 
     const snailEntries = Array.isArray(this.bootPayload?.snails) ? this.bootPayload.snails : [];
     const loadedSpriteKeys = new Set();

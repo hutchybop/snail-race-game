@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { buildMotionTimeline, getProgressAt } from "../systems/motion-model";
 import { computeTrackCameraFit } from "../systems/camera-fit";
+import { CommentaryDirector } from "../systems/commentary-director";
 
 const TRACK_COLORS = {
   infield: 0x7dbb7a,
@@ -201,6 +202,7 @@ export class RaceScene extends Phaser.Scene {
     this.finishSequenceTimers = [];
     this.confettiPieces = [];
     this.uiClickSound = null;
+    this.commentaryDirector = null;
   }
 
   create(data) {
@@ -225,6 +227,10 @@ export class RaceScene extends Phaser.Scene {
     } else if (this.cache?.audio?.exists?.("ui-click")) {
       this.uiClickSound = this.sound.add("ui-click", { volume: 0.28 });
     }
+    this.commentaryDirector = new CommentaryDirector(this, {
+      raceSeed: this.payload?.raceSeed || "default-seed",
+      durationMs: this.motionTimeline.durationMs,
+    });
   }
 
   handleResize() {
@@ -616,9 +622,11 @@ export class RaceScene extends Phaser.Scene {
   togglePause() {
     if (this.finishSequenceActive) {
       this.setFinishSequencePaused(!this.finishSequencePaused);
+      this.commentaryDirector?.setPaused(this.finishSequencePaused);
       return this.finishSequencePaused;
     }
     this.isPaused = !this.isPaused;
+    this.commentaryDirector?.setPaused(this.isPaused);
     return this.isPaused;
   }
 
@@ -631,18 +639,22 @@ export class RaceScene extends Phaser.Scene {
   startRace() {
     if (this.finishSequenceActive) {
       this.setFinishSequencePaused(false);
+      this.commentaryDirector?.setPaused(false);
       return this.finishSequencePaused;
     }
     this.isPaused = false;
+    this.commentaryDirector?.setPaused(false);
     return this.isPaused;
   }
 
   stopRace() {
     if (this.finishSequenceActive) {
       this.setFinishSequencePaused(true);
+      this.commentaryDirector?.setPaused(true);
       return this.finishSequencePaused;
     }
     this.isPaused = true;
+    this.commentaryDirector?.setPaused(true);
     return this.isPaused;
   }
 
@@ -656,6 +668,8 @@ export class RaceScene extends Phaser.Scene {
     this.raceClockMs = 0;
     this.lastTickTime = 0;
     this.isPaused = true;
+    this.commentaryDirector?.reset();
+    this.commentaryDirector?.setPaused(true);
     this.snailSprites.forEach((entry) => {
       entry.sprite.setScale(1);
       entry.sprite.setDepth(0);
@@ -700,7 +714,11 @@ export class RaceScene extends Phaser.Scene {
 
     if (!this.finishSequenceTriggered && this.raceClockMs >= this.finishTriggerTimeMs) {
       this.startWinnerSequence();
+      this.commentaryDirector?.setPaused(false);
+      this.commentaryDirector?.playWinner(this.raceClockMs);
     }
+
+    this.commentaryDirector?.update(this.raceClockMs);
 
     if (this.finishSequenceActive) {
       return;

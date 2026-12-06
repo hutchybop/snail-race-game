@@ -139464,6 +139464,45 @@
     }
   }
 
+  // src/race/assets/commentary-manifest.js
+  var pad2 = (value) => String(value).padStart(2, "0");
+  function makeClip(category, index, triggerType) {
+    const number = pad2(index);
+    return {
+      id: `commentary-${category}-${number}`,
+      key: `commentary-${category}-${number}`,
+      category,
+      triggerType,
+      path: `/assets/race/commentary/${category}/${number}.mp3`
+    };
+  }
+  function makeClips(category, indexes, triggerType) {
+    return indexes.map((index) => makeClip(category, index, triggerType));
+  }
+  var COMMENTARY_PASS_A = {
+    raceStart: makeClips(
+      "race-start",
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "start"
+    ),
+    earlyRace: makeClips("early-race", [1, 2, 3, 4, 5, 7, 9, 11, 13, 14, 15], "phase"),
+    midRace: makeClips("mid-race", [1, 6, 7, 8, 9, 10, 14, 20, 22, 23, 25, 30], "phase"),
+    finalStretch: makeClips("final-stretch", [1, 2, 4, 5, 8, 9, 10, 13, 14], "phase"),
+    raceWinner: makeClips(
+      "race-winner",
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+      "winner"
+    ),
+    funny: makeClips(
+      "funny",
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+      "filler"
+    )
+  };
+  function getPassACommentaryClips() {
+    return Object.values(COMMENTARY_PASS_A).flat();
+  }
+
   // src/race/scenes/BootScene.js
   var BootScene = class extends import_phaser2.default.Scene {
     constructor() {
@@ -139485,6 +139524,9 @@
       this.cacheKeys = resolvedTrackAssets.cacheKeys;
       queueTrackPackPreload(this, resolvedTrackAssets);
       this.load.audio("ui-click", "/assets/race/effects/ui-click.wav");
+      getPassACommentaryClips().forEach((clip) => {
+        this.load.audio(clip.key, clip.path);
+      });
       const snailEntries = Array.isArray(this.bootPayload?.snails) ? this.bootPayload.snails : [];
       const loadedSpriteKeys = /* @__PURE__ */ new Set();
       snailEntries.forEach((snail) => {
@@ -139840,6 +139882,142 @@
     };
   }
 
+  // src/race/systems/commentary-director.js
+  var DEFAULT_VOLUME = 0.95;
+  var MIN_GAP_BETWEEN_LINES_MS = 3200;
+  var clamp2 = (value, min, max) => Math.min(Math.max(value, min), max);
+  function hashSeedString2(seedText) {
+    let hash = 2166136261;
+    for (let i = 0; i < seedText.length; i += 1) {
+      hash ^= seedText.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  }
+  function createSeededRng2(seedText) {
+    let state = hashSeedString2(seedText) || 1831565813;
+    return () => {
+      state = Math.imul(state ^ state >>> 15, state | 1);
+      state ^= state + Math.imul(state ^ state >>> 7, state | 61);
+      return ((state ^ state >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function shuffleDeterministic(items, rng) {
+    const clone = [...items];
+    for (let i = clone.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      [clone[i], clone[j]] = [clone[j], clone[i]];
+    }
+    return clone;
+  }
+  function percentOf(durationMs, minRatio, maxRatio, rng) {
+    const ratio = minRatio + (maxRatio - minRatio) * rng();
+    return Math.round(durationMs * clamp2(ratio, 0, 1));
+  }
+  var CommentaryDirector = class {
+    constructor(scene, { raceSeed, durationMs }) {
+      this.scene = scene;
+      this.seedText = `${raceSeed}:commentary:passA`;
+      this.rng = createSeededRng2(this.seedText);
+      this.durationMs = durationMs;
+      this.activeSound = null;
+      this.nextAllowedAtMs = 0;
+      this.isPaused = true;
+      this.winnerPlayed = false;
+      this.pools = {};
+      this.cues = [];
+      this.initializeRunState();
+    }
+    buildCueTimeline(durationMs) {
+      return [
+        { atMs: Math.round(550 + this.rng() * 850), pool: "raceStart" },
+        { atMs: percentOf(durationMs, 0.12, 0.24, this.rng), pool: "earlyRace" },
+        { atMs: percentOf(durationMs, 0.36, 0.52, this.rng), pool: "midRace" },
+        { atMs: percentOf(durationMs, 0.56, 0.7, this.rng), pool: "funny" },
+        { atMs: percentOf(durationMs, 0.74, 0.84, this.rng), pool: "finalStretch" }
+      ];
+    }
+    reset() {
+      this.stopActiveSound();
+      this.nextAllowedAtMs = 0;
+      this.isPaused = true;
+      this.winnerPlayed = false;
+      this.initializeRunState();
+    }
+    initializeRunState() {
+      this.rng = createSeededRng2(this.seedText);
+      this.pools = {
+        raceStart: shuffleDeterministic(COMMENTARY_PASS_A.raceStart, this.rng),
+        earlyRace: shuffleDeterministic(COMMENTARY_PASS_A.earlyRace, this.rng),
+        midRace: shuffleDeterministic(COMMENTARY_PASS_A.midRace, this.rng),
+        finalStretch: shuffleDeterministic(COMMENTARY_PASS_A.finalStretch, this.rng),
+        raceWinner: shuffleDeterministic(COMMENTARY_PASS_A.raceWinner, this.rng),
+        funny: shuffleDeterministic(COMMENTARY_PASS_A.funny, this.rng)
+      };
+      this.cues = this.buildCueTimeline(this.durationMs).sort((a, b) => a.atMs - b.atMs);
+    }
+    stopActiveSound() {
+      if (!this.activeSound) return;
+      this.activeSound.stop();
+      this.activeSound.destroy();
+      this.activeSound = null;
+    }
+    setPaused(paused) {
+      if (this.isPaused === paused) return;
+      this.isPaused = paused;
+      if (!this.activeSound) return;
+      if (paused && this.activeSound.isPlaying) this.activeSound.pause();
+      if (!paused && this.activeSound.isPaused) this.activeSound.resume();
+    }
+    nextClipFrom(poolName) {
+      const pool = this.pools[poolName];
+      if (!pool || pool.length === 0) return null;
+      return pool.shift() || null;
+    }
+    playFromPool(poolName, nowMs, options = {}) {
+      const { force = false } = options;
+      if (this.isPaused && !force) return false;
+      if (nowMs < this.nextAllowedAtMs && !force) return false;
+      if ((this.activeSound?.isPlaying || this.activeSound?.isPaused) && !force) return false;
+      if (force) {
+        this.stopActiveSound();
+      }
+      const clip = this.nextClipFrom(poolName);
+      if (!clip) return false;
+      const sound = this.scene.sound.add(clip.key, { volume: DEFAULT_VOLUME });
+      sound.once("complete", () => {
+        this.nextAllowedAtMs = Math.max(this.nextAllowedAtMs, nowMs + MIN_GAP_BETWEEN_LINES_MS);
+        sound.destroy();
+        if (this.activeSound === sound) {
+          this.activeSound = null;
+        }
+      });
+      this.activeSound = sound;
+      sound.play();
+      return true;
+    }
+    playWinner(nowMs) {
+      if (this.winnerPlayed) return false;
+      const didPlay = this.playFromPool("raceWinner", nowMs, { force: true });
+      if (didPlay) {
+        this.winnerPlayed = true;
+      }
+      return didPlay;
+    }
+    update(elapsedMs) {
+      if (this.isPaused) return;
+      if (this.activeSound?.isPlaying || this.activeSound?.isPaused) return;
+      if (elapsedMs < this.nextAllowedAtMs) return;
+      while (this.cues.length && elapsedMs >= this.cues[0].atMs) {
+        const cue = this.cues.shift();
+        if (!cue) break;
+        if (this.playFromPool(cue.pool, elapsedMs)) {
+          break;
+        }
+      }
+    }
+  };
+
   // src/race/scenes/RaceScene.js
   var TRACK_COLORS = {
     infield: 8239994,
@@ -139857,7 +140035,7 @@
   var WINNER_FINAL_ROTATION_RAD = import_phaser3.default.Math.DegToRad(-12);
   var WINNER_FINAL_SCALE_MULTIPLIER = 4;
   var WINNER_SPIN_TURNS = 1;
-  var clamp2 = (value, min, max) => Math.min(Math.max(value, min), max);
+  var clamp3 = (value, min, max) => Math.min(Math.max(value, min), max);
   var CAMERA_FIT_OPTIONS = {
     mode: "fill",
     paddingPx: 0
@@ -140016,6 +140194,7 @@
       this.finishSequenceTimers = [];
       this.confettiPieces = [];
       this.uiClickSound = null;
+      this.commentaryDirector = null;
     }
     create(data) {
       this.payload = window.__SNAIL_RACE_ANIMATION_PAYLOAD__;
@@ -140039,6 +140218,10 @@
       } else if (this.cache?.audio?.exists?.("ui-click")) {
         this.uiClickSound = this.sound.add("ui-click", { volume: 0.28 });
       }
+      this.commentaryDirector = new CommentaryDirector(this, {
+        raceSeed: this.payload?.raceSeed || "default-seed",
+        durationMs: this.motionTimeline.durationMs
+      });
     }
     handleResize() {
       this.resolveTrackLayout();
@@ -140223,14 +140406,14 @@
         const textureFrame = entry.snailImage?.frame;
         const sourceWidth = textureFrame?.realWidth || textureFrame?.width || 64;
         const targetWidth = this.trackLayout.laneWidth * SNAIL_WIDTH_TO_LANE_RATIO;
-        const scale = clamp2(targetWidth / sourceWidth, SNAIL_SCALE_MIN, SNAIL_SCALE_MAX);
+        const scale = clamp3(targetWidth / sourceWidth, SNAIL_SCALE_MIN, SNAIL_SCALE_MAX);
         entry.snailImage?.setScale(scale);
         const renderedWidth = sourceWidth * scale;
         const labelOffsetY = -(renderedWidth * 0.08);
         entry.label?.setPosition(0, labelOffsetY);
-        const labelFontSize = clamp2(renderedWidth * 0.22, 8, 14);
+        const labelFontSize = clamp3(renderedWidth * 0.22, 8, 14);
         entry.label?.setFontSize(labelFontSize);
-        entry.label?.setStroke("#ffffff", clamp2(renderedWidth * 0.06, 2, 3));
+        entry.label?.setStroke("#ffffff", clamp3(renderedWidth * 0.06, 2, 3));
       });
     }
     trackFinishTween(tween) {
@@ -140380,9 +140563,11 @@
     togglePause() {
       if (this.finishSequenceActive) {
         this.setFinishSequencePaused(!this.finishSequencePaused);
+        this.commentaryDirector?.setPaused(this.finishSequencePaused);
         return this.finishSequencePaused;
       }
       this.isPaused = !this.isPaused;
+      this.commentaryDirector?.setPaused(this.isPaused);
       return this.isPaused;
     }
     playUiClick() {
@@ -140393,17 +140578,21 @@
     startRace() {
       if (this.finishSequenceActive) {
         this.setFinishSequencePaused(false);
+        this.commentaryDirector?.setPaused(false);
         return this.finishSequencePaused;
       }
       this.isPaused = false;
+      this.commentaryDirector?.setPaused(false);
       return this.isPaused;
     }
     stopRace() {
       if (this.finishSequenceActive) {
         this.setFinishSequencePaused(true);
+        this.commentaryDirector?.setPaused(true);
         return this.finishSequencePaused;
       }
       this.isPaused = true;
+      this.commentaryDirector?.setPaused(true);
       return this.isPaused;
     }
     isRacePaused() {
@@ -140415,6 +140604,8 @@
       this.raceClockMs = 0;
       this.lastTickTime = 0;
       this.isPaused = true;
+      this.commentaryDirector?.reset();
+      this.commentaryDirector?.setPaused(true);
       this.snailSprites.forEach((entry) => {
         entry.sprite.setScale(1);
         entry.sprite.setDepth(0);
@@ -140453,7 +140644,10 @@
       }
       if (!this.finishSequenceTriggered && this.raceClockMs >= this.finishTriggerTimeMs) {
         this.startWinnerSequence();
+        this.commentaryDirector?.setPaused(false);
+        this.commentaryDirector?.playWinner(this.raceClockMs);
       }
+      this.commentaryDirector?.update(this.raceClockMs);
       if (this.finishSequenceActive) {
         return;
       }
