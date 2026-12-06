@@ -139852,6 +139852,10 @@
   var SNAIL_WIDTH_TO_LANE_RATIO = 1.6;
   var SNAIL_SCALE_MIN = 0.12;
   var SNAIL_SCALE_MAX = 1;
+  var WINNER_HERO_DURATION_MS = 1500;
+  var WINNER_FINAL_ROTATION_RAD = import_phaser3.default.Math.DegToRad(-12);
+  var WINNER_FINAL_SCALE_MULTIPLIER = 4;
+  var WINNER_SPIN_TURNS = 1;
   var clamp2 = (value, min, max) => Math.min(Math.max(value, min), max);
   var CAMERA_FIT_OPTIONS = {
     mode: "fill",
@@ -139998,6 +140002,18 @@
       this.fxSprite = null;
       this.errorTitleText = null;
       this.errorBodyText = null;
+      this.finishSequenceTriggered = false;
+      this.finishSequenceActive = false;
+      this.finishSequencePaused = false;
+      this.finishTriggerTimeMs = null;
+      this.winnerSnailId = null;
+      this.winnerSnailName = "";
+      this.winnerEntry = null;
+      this.winnerDimOverlay = null;
+      this.winnerPill = null;
+      this.finishSequenceTweens = [];
+      this.finishSequenceTimers = [];
+      this.confettiPieces = [];
     }
     create(data) {
       this.payload = window.__SNAIL_RACE_ANIMATION_PAYLOAD__;
@@ -140007,6 +140023,10 @@
       this.trackError = data?.trackError || null;
       this.trackWarning = data?.trackWarning || null;
       this.cacheKeys = data?.cacheKeys || null;
+      const orderedPlacements = [...this.payload?.outcome?.placements || []].sort((a, b) => a.place - b.place);
+      this.winnerSnailId = orderedPlacements[0]?.snailId || null;
+      this.winnerSnailName = orderedPlacements[0]?.snailName || "Unknown";
+      this.finishTriggerTimeMs = orderedPlacements[2]?.finishAtMs ?? this.motionTimeline.durationMs;
       this.trackGraphics = this.add.graphics();
       this.resolveTrackLayout();
       this.drawRaceSurface();
@@ -140207,25 +140227,187 @@
         entry.label?.setStroke("#ffffff", clamp2(renderedWidth * 0.06, 2, 3));
       });
     }
+    trackFinishTween(tween) {
+      if (tween) this.finishSequenceTweens.push(tween);
+      return tween;
+    }
+    trackFinishTimer(timer) {
+      if (timer) this.finishSequenceTimers.push(timer);
+      return timer;
+    }
+    setFinishSequencePaused(shouldPause) {
+      this.finishSequencePaused = shouldPause;
+      this.finishSequenceTweens.forEach((tween) => {
+        if (!tween) return;
+        if (shouldPause) tween.pause();
+        else tween.resume();
+      });
+      this.finishSequenceTimers.forEach((timer) => {
+        if (timer) timer.paused = shouldPause;
+      });
+    }
+    clearFinishSequenceVisuals() {
+      this.finishSequenceTweens.forEach((tween) => tween?.remove?.());
+      this.finishSequenceTweens = [];
+      this.finishSequenceTimers.forEach((timer) => timer?.remove?.());
+      this.finishSequenceTimers = [];
+      this.confettiPieces.forEach((piece) => piece?.destroy?.());
+      this.confettiPieces = [];
+      if (this.winnerPill) {
+        this.winnerPill.destroy(true);
+        this.winnerPill = null;
+      }
+      if (this.winnerDimOverlay) {
+        this.winnerDimOverlay.destroy();
+        this.winnerDimOverlay = null;
+      }
+      this.winnerEntry = null;
+      this.finishSequenceActive = false;
+      this.finishSequencePaused = false;
+      this.finishSequenceTriggered = false;
+    }
+    launchConfettiBurst(pieceCount = 80) {
+      const palette = [16731501, 16760331, 3855007, 5032432, 11868146, 16777215];
+      const { width, height } = this.scale;
+      for (let i = 0; i < pieceCount; i += 1) {
+        const size = import_phaser3.default.Math.Between(5, 11);
+        const piece = this.add.rectangle(
+          import_phaser3.default.Math.Between(-80, width + 80),
+          import_phaser3.default.Math.Between(-120, -20),
+          size,
+          import_phaser3.default.Math.Between(3, 7),
+          import_phaser3.default.Utils.Array.GetRandom(palette)
+        ).setDepth(310).setAlpha(0.95);
+        piece.setRotation(import_phaser3.default.Math.FloatBetween(-0.4, 0.4));
+        this.confettiPieces.push(piece);
+        this.trackFinishTween(
+          this.tweens.add({
+            targets: piece,
+            y: height + import_phaser3.default.Math.Between(50, 180),
+            x: piece.x + import_phaser3.default.Math.Between(-140, 140),
+            angle: import_phaser3.default.Math.Between(-540, 540),
+            alpha: { from: 0.95, to: 0.5 },
+            duration: import_phaser3.default.Math.Between(1900, 2900),
+            ease: "Quad.easeIn",
+            onComplete: () => {
+              piece.destroy();
+            }
+          })
+        );
+      }
+    }
+    startWinnerSequence() {
+      if (this.finishSequenceTriggered || !this.winnerSnailId) return;
+      const winnerEntry = this.snailSprites.find((entry) => entry.snailId === this.winnerSnailId);
+      if (!winnerEntry) return;
+      this.finishSequenceTriggered = true;
+      this.finishSequenceActive = true;
+      this.finishSequencePaused = false;
+      this.winnerEntry = winnerEntry;
+      this.isPaused = true;
+      const { width, height } = this.scale;
+      this.winnerDimOverlay = this.add.rectangle(width / 2, height / 2, width, height, 0, 0).setDepth(240);
+      this.trackFinishTween(
+        this.tweens.add({
+          targets: this.winnerDimOverlay,
+          alpha: 0.38,
+          duration: 260,
+          ease: "Quad.easeOut"
+        })
+      );
+      winnerEntry.sprite.setDepth(300);
+      const winnerScaleStart = winnerEntry.sprite.scaleX || 1;
+      const currentRotation = winnerEntry.sprite.rotation || 0;
+      let normalizedDeltaToFinal = import_phaser3.default.Math.Angle.Wrap(WINNER_FINAL_ROTATION_RAD - currentRotation);
+      if (normalizedDeltaToFinal < 0) {
+        normalizedDeltaToFinal += import_phaser3.default.Math.PI2;
+      }
+      const winnerSpinTarget = currentRotation + import_phaser3.default.Math.PI2 * WINNER_SPIN_TURNS + normalizedDeltaToFinal;
+      const winnerLandingY = height * 0.5;
+      this.trackFinishTween(
+        this.tweens.add({
+          targets: winnerEntry.sprite,
+          x: width * 0.5,
+          y: winnerLandingY,
+          scaleX: winnerScaleStart * WINNER_FINAL_SCALE_MULTIPLIER,
+          scaleY: winnerScaleStart * WINNER_FINAL_SCALE_MULTIPLIER,
+          rotation: winnerSpinTarget,
+          duration: WINNER_HERO_DURATION_MS,
+          ease: "Linear",
+          onComplete: () => {
+            this.winnerPill = this.add.container(width * 0.5, height * 0.2).setDepth(305).setAlpha(0);
+            const winnerLabel = `\u{1F3C6} Winner \u2022 ${this.winnerSnailName}`;
+            const text = this.add.text(0, 0, winnerLabel, {
+              fontFamily: "Ubuntu, Arial, sans-serif",
+              fontSize: "24px",
+              fontStyle: "700",
+              color: "#111827"
+            }).setOrigin(0.5);
+            const bubbleWidth = text.width + 40;
+            const bubbleHeight = text.height + 20;
+            const bubble = this.add.graphics();
+            bubble.fillStyle(16777215, 0.96);
+            bubble.fillRoundedRect(-bubbleWidth / 2, -bubbleHeight / 2, bubbleWidth, bubbleHeight, 14);
+            this.winnerPill.add([bubble, text]);
+            this.trackFinishTween(
+              this.tweens.add({
+                targets: this.winnerPill,
+                alpha: 1,
+                y: height * 0.16,
+                duration: 280,
+                ease: "Back.easeOut"
+              })
+            );
+            const confettiScheduleMs = [180, 580, 980, 1380, 1780];
+            const confettiPieces = [70, 55, 45, 40, 35];
+            confettiScheduleMs.forEach((delayMs, index) => {
+              this.trackFinishTimer(
+                this.time.delayedCall(delayMs, () => {
+                  this.launchConfettiBurst(confettiPieces[index] || 40);
+                })
+              );
+            });
+          }
+        })
+      );
+    }
     togglePause() {
+      if (this.finishSequenceActive) {
+        this.setFinishSequencePaused(!this.finishSequencePaused);
+        return this.finishSequencePaused;
+      }
       this.isPaused = !this.isPaused;
       return this.isPaused;
     }
     startRace() {
+      if (this.finishSequenceActive) {
+        this.setFinishSequencePaused(false);
+        return this.finishSequencePaused;
+      }
       this.isPaused = false;
       return this.isPaused;
     }
     stopRace() {
+      if (this.finishSequenceActive) {
+        this.setFinishSequencePaused(true);
+        return this.finishSequencePaused;
+      }
       this.isPaused = true;
       return this.isPaused;
     }
     isRacePaused() {
+      if (this.finishSequenceActive) return this.finishSequencePaused;
       return this.isPaused;
     }
     restartRace() {
+      this.clearFinishSequenceVisuals();
       this.raceClockMs = 0;
       this.lastTickTime = 0;
       this.isPaused = true;
+      this.snailSprites.forEach((entry) => {
+        entry.sprite.setScale(1);
+        entry.sprite.setDepth(0);
+      });
       this.renderRaceAt(0);
       return this.isPaused;
     }
@@ -140257,6 +140439,12 @@
       this.lastTickTime = time;
       if (!this.isPaused) {
         this.raceClockMs = Math.min(this.motionTimeline.durationMs, this.raceClockMs + deltaMs);
+      }
+      if (!this.finishSequenceTriggered && this.raceClockMs >= this.finishTriggerTimeMs) {
+        this.startWinnerSequence();
+      }
+      if (this.finishSequenceActive) {
+        return;
       }
       this.renderRaceAt(this.raceClockMs);
     }

@@ -24,7 +24,7 @@ This document is the implementation and design plan to deliver that step by step
   - Short: **20s**
   - Medium: **30s**
   - Long: **40s**
-- Controls target: **Start, Stop, Replay, Skip**
+- Controls target: **Play/Pause toggle, Replay, Move On**
 - UI style: **clean text/buttons first**; keep track/race as visual focus
 - No procedural runtime generation for course geometry or snail visuals
 
@@ -194,13 +194,13 @@ Locked details are documented in `design/phase-02/phase2_motion_contract.md`.
 
 ## Controls and UX
 
-- In-canvas controls (text/button focused):
-  - Start
-  - Stop
-  - Skip (jump to end sequence)
-  - Replay (same deterministic replay)
-- Polish pass focuses on text clarity, button labels, spacing, and visual consistency.
-- Keyboard fallback (optional): space start/stop, `S` skip, `R` replay.
+- In-canvas controls (icon-first):
+  - Play/Pause toggle
+  - Replay (reset to start frame, paused)
+  - Move On (`/race/next`)
+- Keyboard fallback:
+  - `Space` toggles play/pause
+  - `R` mirrors replay/reset behavior
 
 ---
 
@@ -220,8 +220,8 @@ During-race atmospheric FX are deferred to an additional phase after core UI/fin
 
 ### Current Status Snapshot
 
-- **Phases 1-5: Complete**
-- **Next active phase:** Phase 6 (UI clean-up + control polish)
+- **Phases 1-7: Complete**
+- **Next active phase:** Phase 8 (validation check, MacBook target)
 - **Deferred atmospheric work:** tracked as Additional Phase 2
 
 ## Phase 1: Build + Phaser Shell
@@ -289,6 +289,7 @@ During-race atmospheric FX are deferred to an additional phase after core UI/fin
 - Keep this phase scoped to UI polish only (no new weather/condition FX systems)
 
 **Sign-off:** controls are clear and reliable; race UI looks polished without distracting from the track.
+**Phase 6 complete**
 
 ## Phase 7: Finish Sequence + UI Integration
 
@@ -297,6 +298,7 @@ During-race atmospheric FX are deferred to an additional phase after core UI/fin
 - Continue-to-results integration
 
 **Sign-off:** satisfying finish and clean stage transition.
+**Phase 7 complete**
 
 ## Phase 8: Validation Check (MacBook Target)
 
