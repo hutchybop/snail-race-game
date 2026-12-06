@@ -24,8 +24,8 @@ This document is the implementation and design plan to deliver that step by step
   - Short: **20s**
   - Medium: **30s**
   - Long: **40s**
-- Controls: **Play, Pause, Skip, Restart**
-- UI style: **Minimal icon controls**; track/race remains visual focus
+- Controls target: **Start, Stop, Replay, Skip**
+- UI style: **clean text/buttons first**; keep track/race as visual focus
 - No procedural runtime generation for course geometry or snail visuals
 
 ### Locked Motion Constants (Approved)
@@ -194,23 +194,19 @@ Locked details are documented in `design/phase-02/phase2_motion_contract.md`.
 
 ## Controls and UX
 
-- In-canvas icon controls:
-  - Play
-  - Pause
+- In-canvas controls (text/button focused):
+  - Start
+  - Stop
   - Skip (jump to end sequence)
-  - Restart (same deterministic replay)
-- Minimal visual weight, high contrast for readability.
-- Keyboard fallback (optional, later phase): space play/pause, `S` skip, `R` restart.
+  - Replay (same deterministic replay)
+- Polish pass focuses on text clarity, button labels, spacing, and visual consistency.
+- Keyboard fallback (optional): space start/stop, `S` skip, `R` replay.
 
 ---
 
 ## Effects Scope
 
-### During race
-
-- Slime trails
-- Terrain splash/dust responses
-- Weather overlays (rain/sun/wind/cloud movement)
+During-race atmospheric FX are deferred to an additional phase after core UI/finish work.
 
 ### Finish
 
@@ -221,6 +217,12 @@ Locked details are documented in `design/phase-02/phase2_motion_contract.md`.
 ---
 
 ## Phased Delivery + Sign-Off Gates
+
+### Current Status Snapshot
+
+- **Phases 1-5: Complete**
+- **Next active phase:** Phase 6 (UI clean-up + control polish)
+- **Deferred atmospheric work:** tracked as Additional Phase 2
 
 ## Phase 1: Build + Phaser Shell
 
@@ -253,14 +255,6 @@ Locked details are documented in `design/phase-02/phase2_motion_contract.md`.
 **Sign-off:** race feels stat-driven, allows overtakes, always matches placements, and respects minimum finish gap.
 **Phase 3 Complete**
 
-### Phase 3 Implementation Notes (Current State)
-
-- Motion timeline generation is implemented in `src/race/systems/motion-model.js`.
-- Race rendering consumes deterministic keyframes in `src/race/scenes/RaceScene.js`.
-- Payload contract for motion lock is enforced (`schemaVersion: 1.1.0`, `raceSeed`, `finishPlan`, `outcome.minGapMs`).
-- Keyboard controls currently implemented: `Space` (pause/resume), `R` (restart).
-- In-canvas icon controls and explicit `Skip` control remain planned UI work.
-
 ## Phase 4: Handcrafted Course Variants + Camera Fit
 
 - Implement static track pack system for course-condition variants
@@ -271,6 +265,7 @@ Locked details are documented in `design/phase-02/phase2_motion_contract.md`.
 - Detailed implementation plan: `design/phase-04/phase_4_plan.md`
 
 **Sign-off:** all variants load deterministically, remain readable, and show no malformed/crossing lanes.
+**Phase 4 Complete**
 
 ## Phase 5: Handcrafted Snails + Core Animation
 
@@ -285,14 +280,15 @@ Locked details are documented in `design/phase-02/phase2_motion_contract.md`.
 - Ensure snail render scale resolves to the 44px contract in canonical track space so 8-racer spacing remains valid on every authored variant.
 
 **Sign-off:** each snail always uses its authored design, obeys the 44px sizing contract in canonical space, and remains readable in motion.
+**Phase 5 Complete**
 
-## Phase 6: Conditions + Weather + Mid-Race FX
+## Phase 6: UI Clean-Up + Race Controls
 
-- Obstacles from condition profile
-- Weather particle systems/overlays
-- Slime/splash/dust effects
+- Add/finish race controls: **Start, Stop, Replay, Skip**
+- Clean up race UI text and button presentation (labels, spacing, contrast, consistency)
+- Keep this phase scoped to UI polish only (no new weather/condition FX systems)
 
-**Sign-off:** effects improve atmosphere without obscuring race readability.
+**Sign-off:** controls are clear and reliable; race UI looks polished without distracting from the track.
 
 ## Phase 7: Finish Sequence + UI Integration
 
@@ -302,13 +298,33 @@ Locked details are documented in `design/phase-02/phase2_motion_contract.md`.
 
 **Sign-off:** satisfying finish and clean stage transition.
 
-## Phase 8: Polish + Performance
+## Phase 8: Validation Check (MacBook Target)
 
-- Asset optimization
-- Mobile/laptop viewport checks
-- Final balancing of readability vs style intensity
+- Run end-to-end validation pass on the integrated race flow
+- Confirm deterministic playback, controls behavior, and stage transitions
+- Validate visual/readability quality on **MacBook-sized screens only**
+- Capture any final fix list; no mobile-specific validation required for current scope
 
-**Sign-off:** stable and smooth in target environments.
+**Sign-off:** race flow is stable and sign-off ready for the target desktop use case.
+
+## Additional Phase 1: Sound Effects
+
+- Add race SFX layer (e.g., start cue, crowd/ambience loop, finish stinger, button clicks)
+- Add simple volume/mute control suitable for the race UI
+- Keep SFX non-authoritative and purely presentational
+
+**Sign-off:** audio adds energy without reducing clarity or control usability.
+
+## Additional Phase 2: Conditions + Weather + Mid-Race FX
+
+- Reintroduce atmospheric FX scope:
+  - weather overlays/particles
+  - obstacle/terrain response FX
+  - subtle slime/splash/dust polish
+- Ensure FX intensity does not reduce race readability
+- Keep all outcome logic server-authoritative and unchanged
+
+**Sign-off:** effects improve atmosphere while preserving legibility and deterministic playback behavior.
 
 ---
 
