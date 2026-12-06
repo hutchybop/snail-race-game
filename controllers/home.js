@@ -968,8 +968,7 @@ module.exports.race = async (req, res) => {
     placements: currentRace.result.placements,
     forcePilotSnailAssets,
   });
-  const isProduction = process.env.NODE_ENV === "production";
-  if (!isProduction) {
+  if (isTruthyFlag(process.env.DEBUG_RACE_PAYLOAD)) {
     console.log(
       "[race animation payload]",
       JSON.stringify(animationPayload, null, 2)

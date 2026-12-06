@@ -59,9 +59,13 @@ async function startServer() {
   await mongoose.connect(mongoUri);
   console.log("Database connected");
 
-  const port = 3010;
-  app.listen(port, "127.0.0.1", () => {
-    console.log(`Server running at http://127.0.0.1:${port}`);
+  const port = Number(process.env.PORT) || 3010;
+  const host =
+    process.env.HOST ||
+    (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
+
+  app.listen(port, host, () => {
+    console.log(`Server running at http://${host}:${port}`);
   });
 }
 

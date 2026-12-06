@@ -1,0 +1,13 @@
+node_modules
+npm-debug.log*
+.git
+.github
+.env
+.env_server
+.env.*
+!.env.example
+ship
+docs
+design
+*.log
+.DS_Store
