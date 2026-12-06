@@ -139982,11 +139982,10 @@
       super("RaceScene");
       this.trackGraphics = null;
       this.titleText = null;
-      this.subtitleText = null;
       this.trackLayout = null;
       this.motionTimeline = null;
       this.snailSprites = [];
-      this.isPaused = false;
+      this.isPaused = true;
       this.raceClockMs = 0;
       this.lastTickTime = 0;
       this.variantKey = "";
@@ -140014,7 +140013,6 @@
       this.createSnailMarkers();
       this.scale.on("resize", this.handleResize, this);
       this.input.keyboard?.on("keydown-R", this.restartRace, this);
-      this.input.keyboard?.on("keydown-SPACE", this.togglePause, this);
     }
     handleResize() {
       this.resolveTrackLayout();
@@ -140138,31 +140136,23 @@
           this.trackLayout.finishLine.b.y
         );
       }
-      this.trackGraphics.fillStyle(16777215, 0.95);
-      this.trackGraphics.fillRoundedRect(width * 0.5 - 330, height * 0.04, 660, 64, 18);
+      const title = `Race ${this.payload.raceNumber} \u2022 ${this.payload.course.name}`;
       if (!this.titleText) {
-        this.titleText = this.add.text(width * 0.5, height * 0.04 + 22, `Race ${this.payload.raceNumber} \u2022 Handcrafted Track`, {
+        this.titleText = this.add.text(width * 0.5, 0, title, {
           fontFamily: "Ubuntu, Arial, sans-serif",
-          fontSize: "19px",
-          color: "#1f2937"
+          fontSize: "18px",
+          color: "#111827",
+          fontStyle: "400"
         }).setOrigin(0.5);
-      } else {
-        this.titleText.setPosition(width * 0.5, height * 0.04 + 22);
       }
-      const subtitle = `${this.payload.course.name} \u2022 ${this.variantKey} \u2022 authored lanes:${laneCount}`;
-      const warningSuffix = this.trackWarning ? ` \u2022 ${this.trackWarning}` : "";
-      if (!this.subtitleText) {
-        this.subtitleText = this.add.text(width * 0.5, height * 0.04 + 44, `${subtitle}${warningSuffix}`, {
-          fontFamily: "Ubuntu, Arial, sans-serif",
-          fontSize: "13px",
-          color: "#374151",
-          align: "center",
-          wordWrap: { width: 840 }
-        }).setOrigin(0.5);
-      } else {
-        this.subtitleText.setText(`${subtitle}${warningSuffix}`);
-        this.subtitleText.setPosition(width * 0.5, height * 0.04 + 44);
-      }
+      this.titleText.setText(title);
+      const topPadding = Math.max(8, height * 0.015);
+      const pillHeight = 42;
+      const pillY = topPadding;
+      const pillWidth = Math.min(width - 24, this.titleText.width + 36);
+      this.trackGraphics.fillStyle(16777215, 0.96);
+      this.trackGraphics.fillRoundedRect(width * 0.5 - pillWidth / 2, pillY, pillWidth, pillHeight, 14);
+      this.titleText.setPosition(width * 0.5, pillY + pillHeight / 2);
     }
     createSnailMarkers() {
       if (!this.trackLayout) return;
@@ -140219,12 +140209,25 @@
     }
     togglePause() {
       this.isPaused = !this.isPaused;
+      return this.isPaused;
+    }
+    startRace() {
+      this.isPaused = false;
+      return this.isPaused;
+    }
+    stopRace() {
+      this.isPaused = true;
+      return this.isPaused;
+    }
+    isRacePaused() {
+      return this.isPaused;
     }
     restartRace() {
       this.raceClockMs = 0;
       this.lastTickTime = 0;
-      this.isPaused = false;
+      this.isPaused = true;
       this.renderRaceAt(0);
+      return this.isPaused;
     }
     renderRaceAt(elapsedMs) {
       if (!this.trackLayout) return;
@@ -140668,6 +140671,83 @@
       };
     }
   }
+  function getRaceScene() {
+    return window.__SNAIL_RACE_GAME__?.scene?.keys?.RaceScene || null;
+  }
+  function setPlayPauseButtonState(button, isPaused) {
+    if (!button) return;
+    button.classList.toggle("race-control-btn--play", isPaused);
+    button.classList.toggle("race-control-btn--pause", !isPaused);
+    button.textContent = isPaused ? "\u25B6" : "\u23F8";
+    button.setAttribute("aria-label", isPaused ? "Start race playback" : "Pause race playback");
+    button.setAttribute("title", isPaused ? "Start" : "Pause");
+  }
+  function wireRaceControls() {
+    const playPauseButton = document.getElementById("race-control-playpause");
+    const replayButton = document.getElementById("race-control-replay");
+    const nextForm = document.getElementById("race-control-next-form");
+    setPlayPauseButtonState(playPauseButton, true);
+    const syncPlayPauseFromScene = () => {
+      const raceScene = getRaceScene();
+      const isPaused = raceScene?.isRacePaused?.();
+      if (typeof isPaused === "boolean") {
+        setPlayPauseButtonState(playPauseButton, isPaused);
+        return true;
+      }
+      return false;
+    };
+    if (!syncPlayPauseFromScene()) {
+      let attempts = 0;
+      const trySync = () => {
+        attempts += 1;
+        if (syncPlayPauseFromScene() || attempts > 120) return;
+        window.requestAnimationFrame(trySync);
+      };
+      window.requestAnimationFrame(trySync);
+    }
+    if (playPauseButton) {
+      playPauseButton.onclick = () => {
+        const raceScene = getRaceScene();
+        if (!raceScene) return;
+        const isPaused = raceScene.togglePause?.();
+        if (typeof isPaused === "boolean") {
+          setPlayPauseButtonState(playPauseButton, isPaused);
+        } else {
+          syncPlayPauseFromScene();
+        }
+      };
+    }
+    if (window.__SNAIL_RACE_SPACE_HANDLER__) {
+      document.removeEventListener("keydown", window.__SNAIL_RACE_SPACE_HANDLER__);
+    }
+    window.__SNAIL_RACE_SPACE_HANDLER__ = (event) => {
+      if (event.code !== "Space") return;
+      if (event.repeat) return;
+      event.preventDefault();
+      playPauseButton?.click();
+    };
+    document.addEventListener("keydown", window.__SNAIL_RACE_SPACE_HANDLER__);
+    if (replayButton) {
+      replayButton.onclick = () => {
+        const raceScene = getRaceScene();
+        const isPaused = raceScene?.restartRace?.();
+        if (typeof isPaused === "boolean") {
+          setPlayPauseButtonState(playPauseButton, isPaused);
+        } else {
+          setPlayPauseButtonState(playPauseButton, true);
+        }
+      };
+    }
+    if (nextForm) {
+      nextForm.onsubmit = () => {
+        const raceScene = getRaceScene();
+        if (raceScene) {
+          raceScene.stopRace?.();
+        }
+        setPlayPauseButtonState(playPauseButton, true);
+      };
+    }
+  }
   function mountRaceShell(payload) {
     const root = document.getElementById("race-canvas-root");
     const status = document.getElementById("race-shell-status");
@@ -140682,6 +140762,7 @@
       window.__SNAIL_RACE_GAME__.destroy(true);
     }
     window.__SNAIL_RACE_GAME__ = new import_phaser5.default.Game(config);
+    wireRaceControls();
     if (status) status.textContent = "Phaser shell loaded";
   }
   function initRacePage() {

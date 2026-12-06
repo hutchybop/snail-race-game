@@ -16,10 +16,37 @@
 >
   <div class="race-phaser-shell card">
     <div class="race-overlay-topbar">
-      <span class="race-overlay-title">Race <%= raceNumber %></span>
-      <form action="/race/next" method="post" class="d-inline">
-        <button type="submit" class="btn btn-primary btn-sm">Continue to Results</button>
-      </form>
+      <div class="race-control-cluster" role="group" aria-label="Race playback controls">
+        <button
+          id="race-control-playpause"
+          type="button"
+          class="race-control-btn race-control-btn--play"
+          aria-label="Start race playback"
+          title="Start"
+        >
+          ▶
+        </button>
+        <button
+          id="race-control-replay"
+          type="button"
+          class="race-control-btn race-control-btn--replay"
+          aria-label="Replay race"
+          title="Replay"
+        >
+          ↻
+        </button>
+        <form id="race-control-next-form" action="/race/next" method="post" class="d-inline">
+          <button
+            id="race-control-next"
+            type="submit"
+            class="race-control-btn race-control-btn--next"
+            aria-label="Move to results"
+            title="Move On"
+          >
+            ⏭
+          </button>
+        </form>
+      </div>
     </div>
     <div id="race-canvas-root" class="race-canvas-root" role="img" aria-label="Snail race animation"></div>
     <div id="race-shell-status" class="race-shell-status">Loading race track...</div>

@@ -168,11 +168,10 @@ export class RaceScene extends Phaser.Scene {
     super("RaceScene");
     this.trackGraphics = null;
     this.titleText = null;
-    this.subtitleText = null;
     this.trackLayout = null;
     this.motionTimeline = null;
     this.snailSprites = [];
-    this.isPaused = false;
+    this.isPaused = true;
     this.raceClockMs = 0;
     this.lastTickTime = 0;
     this.variantKey = "";
@@ -201,7 +200,6 @@ export class RaceScene extends Phaser.Scene {
     this.createSnailMarkers();
     this.scale.on("resize", this.handleResize, this);
     this.input.keyboard?.on("keydown-R", this.restartRace, this);
-    this.input.keyboard?.on("keydown-SPACE", this.togglePause, this);
   }
 
   handleResize() {
@@ -345,36 +343,25 @@ export class RaceScene extends Phaser.Scene {
       );
     }
 
-    this.trackGraphics.fillStyle(0xffffff, 0.95);
-    this.trackGraphics.fillRoundedRect(width * 0.5 - 330, height * 0.04, 660, 64, 18);
+    const title = `Race ${this.payload.raceNumber} • ${this.payload.course.name}`;
     if (!this.titleText) {
       this.titleText = this.add
-        .text(width * 0.5, height * 0.04 + 22, `Race ${this.payload.raceNumber} • Handcrafted Track`, {
+        .text(width * 0.5, 0, title, {
           fontFamily: "Ubuntu, Arial, sans-serif",
-          fontSize: "19px",
-          color: "#1f2937",
+          fontSize: "18px",
+          color: "#111827",
+          fontStyle: "400",
         })
         .setOrigin(0.5);
-    } else {
-      this.titleText.setPosition(width * 0.5, height * 0.04 + 22);
     }
-
-    const subtitle = `${this.payload.course.name} • ${this.variantKey} • authored lanes:${laneCount}`;
-    const warningSuffix = this.trackWarning ? ` • ${this.trackWarning}` : "";
-    if (!this.subtitleText) {
-      this.subtitleText = this.add
-        .text(width * 0.5, height * 0.04 + 44, `${subtitle}${warningSuffix}`, {
-          fontFamily: "Ubuntu, Arial, sans-serif",
-          fontSize: "13px",
-          color: "#374151",
-          align: "center",
-          wordWrap: { width: 840 },
-        })
-        .setOrigin(0.5);
-    } else {
-      this.subtitleText.setText(`${subtitle}${warningSuffix}`);
-      this.subtitleText.setPosition(width * 0.5, height * 0.04 + 44);
-    }
+    this.titleText.setText(title);
+    const topPadding = Math.max(8, height * 0.015);
+    const pillHeight = 42;
+    const pillY = topPadding;
+    const pillWidth = Math.min(width - 24, this.titleText.width + 36);
+    this.trackGraphics.fillStyle(0xffffff, 0.96);
+    this.trackGraphics.fillRoundedRect(width * 0.5 - pillWidth / 2, pillY, pillWidth, pillHeight, 14);
+    this.titleText.setPosition(width * 0.5, pillY + pillHeight / 2);
   }
 
   createSnailMarkers() {
@@ -442,13 +429,29 @@ export class RaceScene extends Phaser.Scene {
 
   togglePause() {
     this.isPaused = !this.isPaused;
+    return this.isPaused;
+  }
+
+  startRace() {
+    this.isPaused = false;
+    return this.isPaused;
+  }
+
+  stopRace() {
+    this.isPaused = true;
+    return this.isPaused;
+  }
+
+  isRacePaused() {
+    return this.isPaused;
   }
 
   restartRace() {
     this.raceClockMs = 0;
     this.lastTickTime = 0;
-    this.isPaused = false;
+    this.isPaused = true;
     this.renderRaceAt(0);
+    return this.isPaused;
   }
 
   renderRaceAt(elapsedMs) {
