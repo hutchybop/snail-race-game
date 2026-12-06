@@ -219,8 +219,8 @@ These files are not imported by the live Express app:
 | `design/race_design.js` | Interactive terminal prototype for race probabilities and stable auction behavior; contains prototype data and calculations. |
 | `design/suit_testing.js` | Scratchpad for calculating and displaying suitability against a fixed sample race. |
 | `design/test.js` | Console comparison utility for profile outputs and baseline values; not an automated test suite. |
-| `design/betting_page_design.md` | Notes on the planned betting page data and calculation flow. |
-| `design/snail_race_design.md` | Game/product design notes covering rules, stats, race flow, and future presentation ideas. |
+| `design/core-design/betting_page_design.md` | Notes on the planned betting page data and calculation flow. |
+| `design/core-design/snail_race_design.md` | Game/product design notes covering rules, stats, race flow, and future presentation ideas. |
 | `design/Racing Dynamics (A5 on A4).pdf` | Printable design/reference asset. |
 
 The active runtime logic is in `controllers/home.js`; prototype logic or ideas in

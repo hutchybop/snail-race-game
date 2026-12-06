@@ -105,9 +105,11 @@ Important: race results are simulation outputs already fixed server-side.
 ## 9) Frontend status
 
 - Most pages are traditional EJS + Bootstrap cards.
-- `views/race.ejs` currently has simple placement display.
-- Phaser race animation is planned and documented in:
-  - `design/phaser_design.md`
+- `views/race.ejs` now runs Phaser race playback using server-provided animation payload.
+- Track runtime resolves deterministic authored course variants via:
+  - `src/race/assets/track-keys.js`
+  - `src/race/assets/track-manifest.js`
+- All Phase 4 handcrafted track assets are now wired (`36/36` variants), each with image + `lanes.json`.
 
 ## 10) Phaser plan summary (approved direction)
 
@@ -120,6 +122,7 @@ Important: race results are simulation outputs already fixed server-side.
   - server decides outcomes
   - client animation visualizes persisted placements only
 - Stat-driven motion feel is allowed, but final order must match saved placements.
+- **Current milestone:** Phase 4 complete and signed off; Phase 5 (snail visual pipeline/polish) is next.
 
 ## 11) Environment and run commands
 
@@ -144,11 +147,10 @@ Important: race results are simulation outputs already fixed server-side.
 
 1. `docs/ARCHITECTURE_REFERENCE.md`
 2. `controllers/home.js`
-3. `design/snail_race_design.md`
-4. `design/phaser_design.md`
+3. `design/core-design/snail_race_design.md`
+4. `design/core-design/phaser_design.md`
 5. `views/race.ejs` (if working on race visuals)
 
 ---
 
 If unsure, prioritize: **data integrity, stage flow correctness, and simulation/animation separation**.
-

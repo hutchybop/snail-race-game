@@ -139230,7 +139230,7 @@
   var TRACK_MANIFEST = {
     "sunbaked-patio-sprint__dry-flat": createTrackPack({
       variantKey: "sunbaked-patio-sprint__dry-flat",
-      name: "Sunbaked Patio Sprint / Dry + Flat (Golden Pilot)",
+      name: "Sunbaked Patio Sprint / Dry + Flat",
       imageFileName: "sunbaked-patio-sprint__dry-flat.png"
     }),
     "sunbaked-patio-sprint__rain-puddles": createTrackPack({
@@ -139260,152 +139260,152 @@
     }),
     "clover-meadow-dash__dry-flat": createTrackPack({
       variantKey: "clover-meadow-dash__dry-flat",
-      name: "Clover Meadow Dash / Dry + Flat (Provisional Lanes)",
+      name: "Clover Meadow Dash / Dry + Flat",
       imageFileName: "clover-meadow-dash__dry-flat.png"
     }),
     "clover-meadow-dash__rain-puddles": createTrackPack({
       variantKey: "clover-meadow-dash__rain-puddles",
-      name: "Clover Meadow Dash / Rain + Puddles (Provisional Lanes)",
+      name: "Clover Meadow Dash / Rain + Puddles",
       imageFileName: "clover-meadow-dash__rain-puddles.png"
     }),
     "clover-meadow-dash__windy-uneven": createTrackPack({
       variantKey: "clover-meadow-dash__windy-uneven",
-      name: "Clover Meadow Dash / Windy + Uneven (Provisional Lanes)",
+      name: "Clover Meadow Dash / Windy + Uneven",
       imageFileName: "clover-meadow-dash__windy-uneven.png"
     }),
     "clover-meadow-dash__dry-loose": createTrackPack({
       variantKey: "clover-meadow-dash__dry-loose",
-      name: "Clover Meadow Dash / Dry + Loose (Provisional Lanes)",
+      name: "Clover Meadow Dash / Dry + Loose",
       imageFileName: "clover-meadow-dash__dry-loose.png"
     }),
     "clover-meadow-dash__windy-puddles": createTrackPack({
       variantKey: "clover-meadow-dash__windy-puddles",
-      name: "Clover Meadow Dash / Windy + Puddles (Provisional Lanes)",
+      name: "Clover Meadow Dash / Windy + Puddles",
       imageFileName: "clover-meadow-dash__windy-puddles.png"
     }),
     "clover-meadow-dash__rain-uneven": createTrackPack({
       variantKey: "clover-meadow-dash__rain-uneven",
-      name: "Clover Meadow Dash / Rain + Uneven (Provisional Lanes)",
+      name: "Clover Meadow Dash / Rain + Uneven",
       imageFileName: "clover-meadow-dash__rain-uneven.png"
     }),
     "mossy-garden-switchbacks__dry-flat": createTrackPack({
       variantKey: "mossy-garden-switchbacks__dry-flat",
-      name: "Mossy Garden Switchbacks / Dry + Flat (Provisional Lanes)",
+      name: "Mossy Garden Switchbacks / Dry + Flat",
       imageFileName: "mossy-garden-switchbacks__dry-flat.png"
     }),
     "mossy-garden-switchbacks__rain-puddles": createTrackPack({
       variantKey: "mossy-garden-switchbacks__rain-puddles",
-      name: "Mossy Garden Switchbacks / Rain + Puddles (Provisional Lanes)",
+      name: "Mossy Garden Switchbacks / Rain + Puddles",
       imageFileName: "mossy-garden-switchbacks__rain-puddles.png"
     }),
     "mossy-garden-switchbacks__windy-uneven": createTrackPack({
       variantKey: "mossy-garden-switchbacks__windy-uneven",
-      name: "Mossy Garden Switchbacks / Windy + Uneven (Provisional Lanes)",
+      name: "Mossy Garden Switchbacks / Windy + Uneven",
       imageFileName: "mossy-garden-switchbacks__windy-uneven.png"
     }),
     "mossy-garden-switchbacks__dry-loose": createTrackPack({
       variantKey: "mossy-garden-switchbacks__dry-loose",
-      name: "Mossy Garden Switchbacks / Dry + Loose (Provisional Lanes)",
+      name: "Mossy Garden Switchbacks / Dry + Loose",
       imageFileName: "mossy-garden-switchbacks__dry-loose.png"
     }),
     "mossy-garden-switchbacks__windy-puddles": createTrackPack({
       variantKey: "mossy-garden-switchbacks__windy-puddles",
-      name: "Mossy Garden Switchbacks / Windy + Puddles (Provisional Lanes)",
+      name: "Mossy Garden Switchbacks / Windy + Puddles",
       imageFileName: "mossy-garden-switchbacks__windy-puddles.png"
     }),
     "mossy-garden-switchbacks__rain-uneven": createTrackPack({
       variantKey: "mossy-garden-switchbacks__rain-uneven",
-      name: "Mossy Garden Switchbacks / Rain + Uneven (Provisional Lanes)",
+      name: "Mossy Garden Switchbacks / Rain + Uneven",
       imageFileName: "mossy-garden-switchbacks__rain-uneven.png"
     }),
     "damp-compost-circuit__dry-flat": createTrackPack({
       variantKey: "damp-compost-circuit__dry-flat",
-      name: "Damp Compost Circuit / Dry + Flat (Provisional Lanes)",
+      name: "Damp Compost Circuit / Dry + Flat",
       imageFileName: "damp-compost-circuit__dry-flat.png"
     }),
     "damp-compost-circuit__rain-puddles": createTrackPack({
       variantKey: "damp-compost-circuit__rain-puddles",
-      name: "Damp Compost Circuit / Rain + Puddles (Provisional Lanes)",
+      name: "Damp Compost Circuit / Rain + Puddles",
       imageFileName: "damp-compost-circuit__rain-puddles.png"
     }),
     "damp-compost-circuit__windy-uneven": createTrackPack({
       variantKey: "damp-compost-circuit__windy-uneven",
-      name: "Damp Compost Circuit / Windy + Uneven (Provisional Lanes)",
+      name: "Damp Compost Circuit / Windy + Uneven",
       imageFileName: "damp-compost-circuit__windy-uneven.png"
     }),
     "damp-compost-circuit__dry-loose": createTrackPack({
       variantKey: "damp-compost-circuit__dry-loose",
-      name: "Damp Compost Circuit / Dry + Loose (Provisional Lanes)",
+      name: "Damp Compost Circuit / Dry + Loose",
       imageFileName: "damp-compost-circuit__dry-loose.png"
     }),
     "damp-compost-circuit__windy-puddles": createTrackPack({
       variantKey: "damp-compost-circuit__windy-puddles",
-      name: "Damp Compost Circuit / Windy + Puddles (Provisional Lanes)",
+      name: "Damp Compost Circuit / Windy + Puddles",
       imageFileName: "damp-compost-circuit__windy-puddles.png"
     }),
     "damp-compost-circuit__rain-uneven": createTrackPack({
       variantKey: "damp-compost-circuit__rain-uneven",
-      name: "Damp Compost Circuit / Rain + Uneven (Provisional Lanes)",
+      name: "Damp Compost Circuit / Rain + Uneven",
       imageFileName: "damp-compost-circuit__rain-uneven.png"
     }),
     "swamp-hollow-bog__dry-flat": createTrackPack({
       variantKey: "swamp-hollow-bog__dry-flat",
-      name: "Swamp Hollow Bog / Dry + Flat (Provisional Lanes)",
+      name: "Swamp Hollow Bog / Dry + Flat",
       imageFileName: "swamp-hollow-bog__dry-flat.png"
     }),
     "swamp-hollow-bog__rain-puddles": createTrackPack({
       variantKey: "swamp-hollow-bog__rain-puddles",
-      name: "Swamp Hollow Bog / Rain + Puddles (Provisional Lanes)",
+      name: "Swamp Hollow Bog / Rain + Puddles",
       imageFileName: "swamp-hollow-bog__rain-puddles.png"
     }),
     "swamp-hollow-bog__windy-uneven": createTrackPack({
       variantKey: "swamp-hollow-bog__windy-uneven",
-      name: "Swamp Hollow Bog / Windy + Uneven (Provisional Lanes)",
+      name: "Swamp Hollow Bog / Windy + Uneven",
       imageFileName: "swamp-hollow-bog__windy-uneven.png"
     }),
     "swamp-hollow-bog__dry-loose": createTrackPack({
       variantKey: "swamp-hollow-bog__dry-loose",
-      name: "Swamp Hollow Bog / Dry + Loose (Provisional Lanes)",
+      name: "Swamp Hollow Bog / Dry + Loose",
       imageFileName: "swamp-hollow-bog__dry-loose.png"
     }),
     "swamp-hollow-bog__windy-puddles": createTrackPack({
       variantKey: "swamp-hollow-bog__windy-puddles",
-      name: "Swamp Hollow Bog / Windy + Puddles (Provisional Lanes)",
+      name: "Swamp Hollow Bog / Windy + Puddles",
       imageFileName: "swamp-hollow-bog__windy-puddles.png"
     }),
     "swamp-hollow-bog__rain-uneven": createTrackPack({
       variantKey: "swamp-hollow-bog__rain-uneven",
-      name: "Swamp Hollow Bog / Rain + Uneven (Provisional Lanes)",
+      name: "Swamp Hollow Bog / Rain + Uneven",
       imageFileName: "swamp-hollow-bog__rain-uneven.png"
     }),
     "terracotta-hairpin-loop__dry-flat": createTrackPack({
       variantKey: "terracotta-hairpin-loop__dry-flat",
-      name: "Terracotta Hairpin Loop / Dry + Flat (Provisional Lanes)",
+      name: "Terracotta Hairpin Loop / Dry + Flat",
       imageFileName: "terracotta-hairpin-loop__dry-flat.png"
     }),
     "terracotta-hairpin-loop__rain-puddles": createTrackPack({
       variantKey: "terracotta-hairpin-loop__rain-puddles",
-      name: "Terracotta Hairpin Loop / Rain + Puddles (Provisional Lanes)",
+      name: "Terracotta Hairpin Loop / Rain + Puddles",
       imageFileName: "terracotta-hairpin-loop__rain-puddles.png"
     }),
     "terracotta-hairpin-loop__windy-uneven": createTrackPack({
       variantKey: "terracotta-hairpin-loop__windy-uneven",
-      name: "Terracotta Hairpin Loop / Windy + Uneven (Provisional Lanes)",
+      name: "Terracotta Hairpin Loop / Windy + Uneven",
       imageFileName: "terracotta-hairpin-loop__windy-uneven.png"
     }),
     "terracotta-hairpin-loop__dry-loose": createTrackPack({
       variantKey: "terracotta-hairpin-loop__dry-loose",
-      name: "Terracotta Hairpin Loop / Dry + Loose (Provisional Lanes)",
+      name: "Terracotta Hairpin Loop / Dry + Loose",
       imageFileName: "terracotta-hairpin-loop__dry-loose.png"
     }),
     "terracotta-hairpin-loop__windy-puddles": createTrackPack({
       variantKey: "terracotta-hairpin-loop__windy-puddles",
-      name: "Terracotta Hairpin Loop / Windy + Puddles (Provisional Lanes)",
+      name: "Terracotta Hairpin Loop / Windy + Puddles",
       imageFileName: "terracotta-hairpin-loop__windy-puddles.png"
     }),
     "terracotta-hairpin-loop__rain-uneven": createTrackPack({
       variantKey: "terracotta-hairpin-loop__rain-uneven",
-      name: "Terracotta Hairpin Loop / Rain + Uneven (Provisional Lanes)",
+      name: "Terracotta Hairpin Loop / Rain + Uneven",
       imageFileName: "terracotta-hairpin-loop__rain-uneven.png"
     })
   };

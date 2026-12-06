@@ -1,5 +1,7 @@
 # Phase 4 Plan: Handcrafted Course Variants + Camera Fit
 
+> Status: **Completed and signed off (Dec 2026)**.
+
 ## Purpose
 
 Implement Phase 4 with **fully handcrafted** race tracks and lane paths.
@@ -144,18 +146,20 @@ Implement `camera-fit.js` for authored tracks:
 - Add all keys to manifest.
 - Validate each variant with lane + bounds checks.
 
+**Step 4 complete (`36/36` variants wired and tested)**
+
 ---
 
 ## Validation & Sign-Off Checklist
 
 Phase 4 complete when all are true:
 
-1. All 36 variant keys resolve to valid assets.
-2. Tracks are handcrafted/static; runtime does not generate geometry.
-3. 3–8 snail races render correctly on authored lanes.
-4. No lane crossovers/malformed path issues at target viewports.
-5. Camera fit works on load and resize for every variant.
-6. Replay determinism and Phase 3 outcome lock remain intact.
+1. [x] All 36 variant keys resolve to valid assets.
+2. [x] Tracks are handcrafted/static; runtime does not generate geometry.
+3. [x] 3–8 snail races render correctly on authored lanes.
+4. [x] No lane crossovers/malformed path issues at target viewports.
+5. [x] Camera fit works on load and resize for every variant.
+6. [x] Replay determinism and Phase 3 outcome lock remain intact.
 
 ---
 

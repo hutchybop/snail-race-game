@@ -112,7 +112,7 @@ The race page will output a serialized `animationPayload` object with only displ
 - Motion system can use stats for pacing flavor but must not alter final order.
 - Course + condition resolve a deterministic handcrafted `variantKey` for track assets.
 - If payload is missing/invalid, show fallback UI (safe failure).
-- Full payload structure is versioned in `design/animation_payload_contract.md`.
+- Full payload structure is versioned in `design/core-design/animation_payload_contract.md`.
 
 ---
 
@@ -143,7 +143,7 @@ The race page will output a serialized `animationPayload` object with only displ
 ## Race Motion Model (Stat-Driven, Outcome-Safe)
 
 This phase defines how snails *feel* like they race to stats while preserving the saved result.
-Locked details are documented in `design/phase2_motion_contract.md`.
+Locked details are documented in `design/phase-02/phase2_motion_contract.md`.
 
 ## Motion Principles
 
@@ -237,7 +237,7 @@ Locked details are documented in `design/phase2_motion_contract.md`.
 - Inject `animationPayload` safely in `race.ejs`
 - Validate payload client-side
 - Fallback UI if payload missing/invalid
-- Formal contract documented in `design/animation_payload_contract.md`
+- Formal contract documented in `design/core-design/animation_payload_contract.md`
 
 **Sign-off:** payload is stable and logged/inspectable.
 **Phase 2 Complete**
@@ -268,7 +268,7 @@ Locked details are documented in `design/phase2_motion_contract.md`.
 - Each pack contains handcrafted visuals + authored lane paths (3–8 lane support)
 - Runtime selects pack by slug key; no procedural geometry generation
 - Camera fit rules ensure full-track readability at target viewports
-- Detailed implementation plan: `design/phase_4_plan.md`
+- Detailed implementation plan: `design/phase-04/phase_4_plan.md`
 
 **Sign-off:** all variants load deterministically, remain readable, and show no malformed/crossing lanes.
 

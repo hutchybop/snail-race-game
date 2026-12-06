@@ -18,7 +18,7 @@ Phaser race code is bundled from `src/race/` to `public/build/race.bundle.js`.
 
 ## Phaser Payload Contract
 
-- Formal backend/frontend race payload schema: `design/animation_payload_contract.md`
+- Formal backend/frontend race payload schema: `design/core-design/animation_payload_contract.md`
 
 ## Recommended Workflow
 
