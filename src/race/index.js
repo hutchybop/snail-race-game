@@ -44,6 +44,11 @@ function getRaceScene() {
   return window.__SNAIL_RACE_GAME__?.scene?.keys?.RaceScene || null;
 }
 
+function playUiClickIfReady() {
+  const raceScene = getRaceScene();
+  raceScene?.playUiClick?.();
+}
+
 function setPlayPauseButtonState(button, isPaused) {
   if (!button) return;
   button.classList.toggle("race-control-btn--play", isPaused);
@@ -82,6 +87,7 @@ function wireRaceControls() {
 
   if (playPauseButton) {
     playPauseButton.onclick = () => {
+      playUiClickIfReady();
       const raceScene = getRaceScene();
       if (!raceScene) return;
       const isPaused = raceScene.togglePause?.();
@@ -104,8 +110,20 @@ function wireRaceControls() {
   };
   document.addEventListener("keydown", window.__SNAIL_RACE_SPACE_HANDLER__);
 
+  if (window.__SNAIL_RACE_R_HANDLER__) {
+    document.removeEventListener("keydown", window.__SNAIL_RACE_R_HANDLER__);
+  }
+  window.__SNAIL_RACE_R_HANDLER__ = (event) => {
+    if (event.code !== "KeyR") return;
+    if (event.repeat) return;
+    event.preventDefault();
+    replayButton?.click();
+  };
+  document.addEventListener("keydown", window.__SNAIL_RACE_R_HANDLER__);
+
   if (replayButton) {
     replayButton.onclick = () => {
+      playUiClickIfReady();
       const raceScene = getRaceScene();
       const isPaused = raceScene?.restartRace?.();
       if (typeof isPaused === "boolean") {
@@ -118,6 +136,7 @@ function wireRaceControls() {
 
   if (nextForm) {
     nextForm.onsubmit = () => {
+      playUiClickIfReady();
       const raceScene = getRaceScene();
       if (raceScene) {
         raceScene.stopRace?.();

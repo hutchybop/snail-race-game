@@ -308,6 +308,7 @@ During-race atmospheric FX are deferred to an additional phase after core UI/fin
 - Capture any final fix list; no mobile-specific validation required for current scope
 
 **Sign-off:** race flow is stable and sign-off ready for the target desktop use case.
+**Phase 8 complete**
 
 ## Additional Phase 1: Sound Effects
 

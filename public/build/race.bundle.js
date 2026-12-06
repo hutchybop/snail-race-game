@@ -139484,6 +139484,7 @@
       this.trackWarning = resolvedTrackAssets.trackWarning;
       this.cacheKeys = resolvedTrackAssets.cacheKeys;
       queueTrackPackPreload(this, resolvedTrackAssets);
+      this.load.audio("ui-click", "/assets/race/effects/ui-click.wav");
       const snailEntries = Array.isArray(this.bootPayload?.snails) ? this.bootPayload.snails : [];
       const loadedSpriteKeys = /* @__PURE__ */ new Set();
       snailEntries.forEach((snail) => {
@@ -140014,6 +140015,7 @@
       this.finishSequenceTweens = [];
       this.finishSequenceTimers = [];
       this.confettiPieces = [];
+      this.uiClickSound = null;
     }
     create(data) {
       this.payload = window.__SNAIL_RACE_ANIMATION_PAYLOAD__;
@@ -140032,7 +140034,11 @@
       this.drawRaceSurface();
       this.createSnailMarkers();
       this.scale.on("resize", this.handleResize, this);
-      this.input.keyboard?.on("keydown-R", this.restartRace, this);
+      if (this.sound?.get("ui-click")) {
+        this.uiClickSound = this.sound.get("ui-click");
+      } else if (this.cache?.audio?.exists?.("ui-click")) {
+        this.uiClickSound = this.sound.add("ui-click", { volume: 0.28 });
+      }
     }
     handleResize() {
       this.resolveTrackLayout();
@@ -140378,6 +140384,11 @@
       }
       this.isPaused = !this.isPaused;
       return this.isPaused;
+    }
+    playUiClick() {
+      if (!this.uiClickSound) return false;
+      this.uiClickSound.play();
+      return true;
     }
     startRace() {
       if (this.finishSequenceActive) {
@@ -140862,6 +140873,10 @@
   function getRaceScene() {
     return window.__SNAIL_RACE_GAME__?.scene?.keys?.RaceScene || null;
   }
+  function playUiClickIfReady() {
+    const raceScene = getRaceScene();
+    raceScene?.playUiClick?.();
+  }
   function setPlayPauseButtonState(button, isPaused) {
     if (!button) return;
     button.classList.toggle("race-control-btn--play", isPaused);
@@ -140895,6 +140910,7 @@
     }
     if (playPauseButton) {
       playPauseButton.onclick = () => {
+        playUiClickIfReady();
         const raceScene = getRaceScene();
         if (!raceScene) return;
         const isPaused = raceScene.togglePause?.();
@@ -140915,8 +140931,19 @@
       playPauseButton?.click();
     };
     document.addEventListener("keydown", window.__SNAIL_RACE_SPACE_HANDLER__);
+    if (window.__SNAIL_RACE_R_HANDLER__) {
+      document.removeEventListener("keydown", window.__SNAIL_RACE_R_HANDLER__);
+    }
+    window.__SNAIL_RACE_R_HANDLER__ = (event) => {
+      if (event.code !== "KeyR") return;
+      if (event.repeat) return;
+      event.preventDefault();
+      replayButton?.click();
+    };
+    document.addEventListener("keydown", window.__SNAIL_RACE_R_HANDLER__);
     if (replayButton) {
       replayButton.onclick = () => {
+        playUiClickIfReady();
         const raceScene = getRaceScene();
         const isPaused = raceScene?.restartRace?.();
         if (typeof isPaused === "boolean") {
@@ -140928,6 +140955,7 @@
     }
     if (nextForm) {
       nextForm.onsubmit = () => {
+        playUiClickIfReady();
         const raceScene = getRaceScene();
         if (raceScene) {
           raceScene.stopRace?.();

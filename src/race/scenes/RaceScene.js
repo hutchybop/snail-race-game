@@ -200,6 +200,7 @@ export class RaceScene extends Phaser.Scene {
     this.finishSequenceTweens = [];
     this.finishSequenceTimers = [];
     this.confettiPieces = [];
+    this.uiClickSound = null;
   }
 
   create(data) {
@@ -219,7 +220,11 @@ export class RaceScene extends Phaser.Scene {
     this.drawRaceSurface();
     this.createSnailMarkers();
     this.scale.on("resize", this.handleResize, this);
-    this.input.keyboard?.on("keydown-R", this.restartRace, this);
+    if (this.sound?.get("ui-click")) {
+      this.uiClickSound = this.sound.get("ui-click");
+    } else if (this.cache?.audio?.exists?.("ui-click")) {
+      this.uiClickSound = this.sound.add("ui-click", { volume: 0.28 });
+    }
   }
 
   handleResize() {
@@ -615,6 +620,12 @@ export class RaceScene extends Phaser.Scene {
     }
     this.isPaused = !this.isPaused;
     return this.isPaused;
+  }
+
+  playUiClick() {
+    if (!this.uiClickSound) return false;
+    this.uiClickSound.play();
+    return true;
   }
 
   startRace() {

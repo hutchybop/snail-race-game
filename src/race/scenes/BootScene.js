@@ -22,6 +22,7 @@ export class BootScene extends Phaser.Scene {
     this.cacheKeys = resolvedTrackAssets.cacheKeys;
 
     queueTrackPackPreload(this, resolvedTrackAssets);
+    this.load.audio("ui-click", "/assets/race/effects/ui-click.wav");
 
     const snailEntries = Array.isArray(this.bootPayload?.snails) ? this.bootPayload.snails : [];
     const loadedSpriteKeys = new Set();
