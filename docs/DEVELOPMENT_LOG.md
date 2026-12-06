@@ -1,3 +1,21 @@
+## Session 7
+### Sunday December 6th
+<br>
+
+**Summary:** This session prepared the app for container-based distribution, adding a Docker image, an example Compose configuration, and a GitHub Actions workflow for publishing images to GHCR, alongside runtime and package updates. It also improved project and setup documentation, added printable currency and betting-slip assets, and updated the development log.
+
+**Git Branch:** main <br>
+**Git commits:** <br>
+b7ab097, e3ea984, eed2a94, 0170201
+
+**Session git history:**
+- add docker ghrc 20261206-2213 - *Added Docker packaging, an example Compose configuration, and a GitHub Actions workflow for publishing images to GHCR, with supporting runtime and dependency updates.*
+- update for github push - *Added README and license documentation, refined app configuration, and updated project and seed-data guidance.*
+- add money files - *Added printable pound-note and betting-slip documents and updated ignored-file rules.*
+- update dev-log - *Recorded the completed Phaser animation and documentation work in the development log.*
+---
+<br>
+
 ## Session 6
 ### Sunday December 6th
 <br>
