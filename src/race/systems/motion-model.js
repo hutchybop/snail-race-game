@@ -1,5 +1,7 @@
+import { RACE_MOTION_TUNING } from "../config/motion-tuning";
+
 const DEFAULT_KEYFRAME_STEP_MS = 100;
-const DEFAULT_STAT_INFLUENCE = 0.7;
+const DEFAULT_STAT_INFLUENCE = RACE_MOTION_TUNING.defaultStatInfluence;
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -48,7 +50,9 @@ function createMotionEvents({ raceSeed, snail, finishPlanEntry }) {
 
   let surge = plannedEvents.surge || null;
   if (!surge) {
-    const surgeChance = 0.2 + accelUnit * 0.4;
+    const surgeChance =
+      RACE_MOTION_TUNING.surgeChanceBase +
+      accelUnit * RACE_MOTION_TUNING.surgeChanceAccelMultiplier;
     if (seeded() < surgeChance) {
       surge = createDeterministicEventWindow({
         rng: seeded,
@@ -63,7 +67,9 @@ function createMotionEvents({ raceSeed, snail, finishPlanEntry }) {
 
   let stumble = plannedEvents.stumble || null;
   if (!stumble) {
-    const stumbleChance = 0.1 + (1 - tempUnit) * 0.45;
+    const stumbleChance =
+      RACE_MOTION_TUNING.stumbleChanceBase +
+      (1 - tempUnit) * RACE_MOTION_TUNING.stumbleChanceLowTempMultiplier;
     if (seeded() < stumbleChance) {
       stumble = createDeterministicEventWindow({
         rng: seeded,
@@ -101,7 +107,7 @@ function buildCurvePoints({ payload, snail, finishPlanEntry, statInfluence, keyf
   );
 
   const events = createMotionEvents({ raceSeed: payload.raceSeed, snail, finishPlanEntry });
-  const wobbleIntensity = (1 - tempUnit) * 0.09;
+  const wobbleIntensity = (1 - tempUnit) * RACE_MOTION_TUNING.wobbleCoefficient;
 
   for (let i = 0; i < stepCount; i += 1) {
     const u = (i + 0.5) / stepCount;
@@ -120,11 +126,15 @@ function buildCurvePoints({ payload, snail, finishPlanEntry, statInfluence, keyf
 
     const tMs = Math.round(u * finishTimeMs);
     if (events.surge && tMs >= events.surge.startMs && tMs <= events.surge.endMs) {
-      velocity *= 1.08 + accelUnit * 0.08;
+      velocity *=
+        RACE_MOTION_TUNING.surgeBoostBase +
+        accelUnit * RACE_MOTION_TUNING.surgeBoostAccelMultiplier;
     }
 
     if (events.stumble && tMs >= events.stumble.startMs && tMs <= events.stumble.endMs) {
-      velocity *= 0.76 + tempUnit * 0.1;
+      velocity *=
+        RACE_MOTION_TUNING.stumbleHitBase +
+        tempUnit * RACE_MOTION_TUNING.stumbleHitTempMultiplier;
     }
 
     const jitter = (rng() * 2 - 1) * wobbleIntensity;

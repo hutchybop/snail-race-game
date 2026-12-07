@@ -139582,9 +139582,79 @@
   // src/race/scenes/RaceScene.js
   var import_phaser3 = __toESM(require_phaser());
 
+  // src/race/config/motion-tuning.js
+  var RACE_MOTION_TUNING = {
+    /**
+     * Global strength of stat-driven motion curve shaping (0..1 clamp in runtime).
+     * Higher => movement more tied to stats and course fit.
+     * Lower => more volatile/chaotic feel.
+     * conservative: 0.8
+     * medium: 0.6
+     * high chaos: 0.5
+     * baseline: 0.7
+     * active value: 0.5 (high-chaos)
+     */
+    defaultStatInfluence: 0.62,
+    /**
+     * Surge event chance:
+     * surgeChance = base + accelUnit * accelMultiplier
+     * conservative: base 0.15, accelMultiplier 0.30
+     * medium: base 0.24, accelMultiplier 0.48
+     * high chaos: base 0.30, accelMultiplier 0.55
+     * baseline: base 0.20, accelMultiplier 0.40
+     * active value: base 0.30, accelMultiplier 0.55 (high-chaos)
+     */
+    surgeChanceBase: 0.22,
+    surgeChanceAccelMultiplier: 0.5,
+    /**
+     * Stumble event chance:
+     * stumbleChance = base + (1 - tempUnit) * lowTempMultiplier
+     * conservative: base 0.08, lowTempMultiplier 0.30
+     * medium: base 0.12, lowTempMultiplier 0.50
+     * high chaos: base 0.16, lowTempMultiplier 0.60
+     * baseline: base 0.10, lowTempMultiplier 0.45
+     * active value: base 0.16, lowTempMultiplier 0.60 (high-chaos)
+     */
+    stumbleChanceBase: 0.15,
+    stumbleChanceLowTempMultiplier: 0.52,
+    /**
+     * Surge boost multiplier:
+     * velocity *= base + accelUnit * accelMultiplier
+     * conservative: base 1.05, accelMultiplier 0.06
+     * medium: base 1.11, accelMultiplier 0.10
+     * high chaos: base 1.15, accelMultiplier 0.12
+     * baseline: base 1.08, accelMultiplier 0.08
+     * active value: base 1.15, accelMultiplier 0.12 (high-chaos)
+     */
+    surgeBoostBase: 1.12,
+    surgeBoostAccelMultiplier: 0.11,
+    /**
+     * Stumble hit multiplier:
+     * velocity *= base + tempUnit * tempMultiplier
+     * Lower overall multiplier => harder stumble penalty.
+     * conservative: base 0.82, tempMultiplier 0.08
+     * medium: base 0.72, tempMultiplier 0.10
+     * high chaos: base 0.64, tempMultiplier 0.08
+     * baseline: base 0.76, tempMultiplier 0.10
+     * active value: base 0.64, tempMultiplier 0.08 (high-chaos)
+     */
+    stumbleHitBase: 0.7,
+    stumbleHitTempMultiplier: 0.09,
+    /**
+     * Random wobble noise intensity coefficient:
+     * wobbleIntensity = (1 - tempUnit) * wobbleCoefficient
+     * conservative: 0.06
+     * medium: 0.11
+     * high chaos: 0.14
+     * baseline: 0.09
+     * active value: 0.14 (high-chaos)
+     */
+    wobbleCoefficient: 0.12
+  };
+
   // src/race/systems/motion-model.js
   var DEFAULT_KEYFRAME_STEP_MS = 100;
-  var DEFAULT_STAT_INFLUENCE = 0.7;
+  var DEFAULT_STAT_INFLUENCE = RACE_MOTION_TUNING.defaultStatInfluence;
   var clamp = (value, min, max) => Math.min(Math.max(value, min), max);
   var lerp = (a, b, t) => a + (b - a) * t;
   function hashSeedString(seedText) {
@@ -139624,7 +139694,7 @@
     const plannedEvents = finishPlanEntry?.events || {};
     let surge = plannedEvents.surge || null;
     if (!surge) {
-      const surgeChance = 0.2 + accelUnit * 0.4;
+      const surgeChance = RACE_MOTION_TUNING.surgeChanceBase + accelUnit * RACE_MOTION_TUNING.surgeChanceAccelMultiplier;
       if (seeded() < surgeChance) {
         surge = createDeterministicEventWindow({
           rng: seeded,
@@ -139638,7 +139708,7 @@
     }
     let stumble = plannedEvents.stumble || null;
     if (!stumble) {
-      const stumbleChance = 0.1 + (1 - tempUnit) * 0.45;
+      const stumbleChance = RACE_MOTION_TUNING.stumbleChanceBase + (1 - tempUnit) * RACE_MOTION_TUNING.stumbleChanceLowTempMultiplier;
       if (seeded() < stumbleChance) {
         stumble = createDeterministicEventWindow({
           rng: seeded,
@@ -139671,7 +139741,7 @@
       10
     );
     const events = createMotionEvents({ raceSeed: payload.raceSeed, snail, finishPlanEntry });
-    const wobbleIntensity = (1 - tempUnit) * 0.09;
+    const wobbleIntensity = (1 - tempUnit) * RACE_MOTION_TUNING.wobbleCoefficient;
     for (let i = 0; i < stepCount; i += 1) {
       const u = (i + 0.5) / stepCount;
       const accelBurst = accelUnit * Math.exp(-Math.pow((u - 0.16) / 0.14, 2));
@@ -139683,10 +139753,10 @@
       let velocity = 1 + statInfluence * (0.65 * accelBurst + 0.5 * bendRetention + 0.55 * suitabilityBoost + 0.5 * paceBase) - statInfluence * (0.7 * lateFade + 0.5 * conditionDrag);
       const tMs = Math.round(u * finishTimeMs);
       if (events.surge && tMs >= events.surge.startMs && tMs <= events.surge.endMs) {
-        velocity *= 1.08 + accelUnit * 0.08;
+        velocity *= RACE_MOTION_TUNING.surgeBoostBase + accelUnit * RACE_MOTION_TUNING.surgeBoostAccelMultiplier;
       }
       if (events.stumble && tMs >= events.stumble.startMs && tMs <= events.stumble.endMs) {
-        velocity *= 0.76 + tempUnit * 0.1;
+        velocity *= RACE_MOTION_TUNING.stumbleHitBase + tempUnit * RACE_MOTION_TUNING.stumbleHitTempMultiplier;
       }
       const jitter = (rng() * 2 - 1) * wobbleIntensity;
       velocity += jitter;
@@ -140744,7 +140814,6 @@
 
   // src/race/payload.js
   var SUPPORTED_SCHEMA_VERSION = "1.1.0";
-  var LOCKED_MIN_GAP_MS = 300;
   var VALID_DISTANCE_LABELS = /* @__PURE__ */ new Set(["Short", "Medium", "Long"]);
   var VALID_WEATHER_LABELS = /* @__PURE__ */ new Set(["Dry", "Rain", "Windy"]);
   var VALID_OBSTACLE_LABELS = /* @__PURE__ */ new Set(["Puddles", "Uneven", "Loose", "Flat"]);
@@ -141020,12 +141089,6 @@
       }
       if (!isIntegerInRange(payload.outcome.minGapMs, 1, payload.durationMs)) {
         pushError(errors, "outcome.minGapMs", "must be an integer within durationMs");
-      } else if (payload.outcome.minGapMs !== LOCKED_MIN_GAP_MS) {
-        pushError(
-          errors,
-          "outcome.minGapMs",
-          `must equal locked value ${LOCKED_MIN_GAP_MS}`
-        );
       }
       const places = /* @__PURE__ */ new Set();
       const placementSnailIds = /* @__PURE__ */ new Set();

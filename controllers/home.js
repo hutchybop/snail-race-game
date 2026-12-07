@@ -2,6 +2,7 @@ const { Course } = require("../models/Course");
 const { RaceCondition } = require("../models/RaceCondition");
 const { Snail } = require("../models/Snail");
 const { Game } = require("../models/Game");
+const { OUTCOME_TUNING } = require("../config/race-outcome-tuning");
 const { createHash } = require("node:crypto");
 
 // Game length for a full host session.
@@ -25,7 +26,12 @@ const AUCTION_STAT_OPTIONS = [
 ];
 
 const ANIMATION_PAYLOAD_SCHEMA_VERSION = "1.1.0";
-const ANIMATION_MIN_GAP_MS = 300;
+const {
+  oddsTemperature: ODDS_TEMPERATURE,
+  placingProbabilityGamma: PLACING_PROBABILITY_GAMMA,
+  animationMinGapMs: ANIMATION_MIN_GAP_MS,
+  finishWindowRatio: FINISH_WINDOW_RATIO,
+} = OUTCOME_TUNING;
 const DISTANCE_DURATION_MS = {
   Short: 20_000,
   Medium: 30_000,
@@ -179,16 +185,9 @@ const calculateSuitability = (snail, race) => {
   return Math.round(((overall - 1) / 9) * 1000) / 10;
 };
 
-// Controls spread in win probabilities from suitability.
-// Lower temperature => favorites stronger. Higher => flatter field.
-const ODDS_TEMPERATURE = 12;
-
 // House edge used when converting probability to displayed decimal odds.
 // Set to 0 for "fair" odds.
 const BOOKMAKER_MARGIN = 0.08;
-
-// >1 makes stronger runners place higher more often.
-const PLACING_PROBABILITY_GAMMA = 1.6;
 
 // Turn suitability into win probabilities + rounded display odds.
 const toDecimalOdds = (winProbability) => {
@@ -406,7 +405,7 @@ const getFinishTimeline = (placements, durationMs, minGapMs = ANIMATION_MIN_GAP_
     return [{ ...placements[0], finishAtMs: Math.round(durationMs * 0.9) }];
   }
 
-  const targetWindowMs = Math.round(durationMs * 0.22);
+  const targetWindowMs = Math.round(durationMs * FINISH_WINDOW_RATIO);
   const minimumWindowMs = minGapMs * (totalPlacings - 1);
   const finishWindowMs = Math.max(targetWindowMs, minimumWindowMs);
   const firstFinishAtMs = Math.max(1, durationMs - finishWindowMs);

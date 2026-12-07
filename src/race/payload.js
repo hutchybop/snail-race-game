@@ -1,5 +1,4 @@
 const SUPPORTED_SCHEMA_VERSION = "1.1.0";
-const LOCKED_MIN_GAP_MS = 300;
 const VALID_DISTANCE_LABELS = new Set(["Short", "Medium", "Long"]);
 const VALID_WEATHER_LABELS = new Set(["Dry", "Rain", "Windy"]);
 const VALID_OBSTACLE_LABELS = new Set(["Puddles", "Uneven", "Loose", "Flat"]);
@@ -320,12 +319,6 @@ export function validateAnimationPayload(payload) {
 
     if (!isIntegerInRange(payload.outcome.minGapMs, 1, payload.durationMs)) {
       pushError(errors, "outcome.minGapMs", "must be an integer within durationMs");
-    } else if (payload.outcome.minGapMs !== LOCKED_MIN_GAP_MS) {
-      pushError(
-        errors,
-        "outcome.minGapMs",
-        `must equal locked value ${LOCKED_MIN_GAP_MS}`
-      );
     }
 
     const places = new Set();
