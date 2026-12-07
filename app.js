@@ -27,6 +27,9 @@ app.set("views", path.join(__dirname, "views"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
+app.get("/favicon.ico", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "favicon", "favicon.ico"));
+});
 
 // Main game flow routes for the single shared host game document.
 app.get("/", home.index);
