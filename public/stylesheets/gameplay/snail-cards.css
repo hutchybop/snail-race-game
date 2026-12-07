@@ -18,24 +18,37 @@
   height: 100%;
 }
 
-.snail-stat-row-with-image {
+.snail-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
-/* .snail-card-avatar {
-  width: 40px;
+.snail-card-header-left,
+.snail-card-header-right {
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.snail-card-header-right {
+  justify-content: flex-end;
+}
+
+.snail-card-header-center {
+  flex: 1;
+  text-align: center;
+}
+
+.snail-card-avatar {
+  width: 30px;
   height: 30px;
   object-fit: contain;
   flex: 0 0 auto;
-  transform: rotate(-90deg);
-} */
-.snail-card-avatar {
-  width: 20px;
-  height: 60px;
-  object-fit: cover;
-  flex: 0 0 auto;
-  transform: rotate(-90deg);
+}
+
+.snail-card-avatar--header {
+  width: 34px;
+  height: 34px;
 }
