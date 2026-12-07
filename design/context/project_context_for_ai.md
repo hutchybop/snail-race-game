@@ -126,9 +126,16 @@ Important: race results are simulation outputs already fixed server-side.
 
 ## 11) Environment and run commands
 
-- Node.js 20+
+- Node.js version compatible with `package.json` `engines` (currently `24.22.1`)
 - Setup: copy `.env.example` to `.env`, set `MONGODB_URI` to a full MongoDB URI
-- Run app: `npm run dev` or `npm start`
+- Run app: `npm run dev` or `npm start` (optional: `npx nodemon app.js`)
+- Phaser client bundle:
+  - build once: `npm run build:race-client`
+  - watch mode: `npm run dev:race-client`
+- Tuning helpers:
+  - outcome tuning: `config/race-outcome-tuning.js`
+  - motion tuning: `src/race/config/motion-tuning.js`
+  - bulk simulation: `node utils/snail-odds-place.js <number_of_races>`
 - Seed data commands:
   - `npm run seed:snails`
   - `npm run seed:snail-race-numbers`
@@ -137,8 +144,9 @@ Important: race results are simulation outputs already fixed server-side.
 
 ## 12) Project constraints and guardrails
 
-- No test/lint/typecheck scripts currently defined.
-- `test.js` is not a formal automated test suite.
+- Lint scripts are available (`npm run lint`, `npm run lint:fix`).
+- No automated test/typecheck scripts currently defined.
+- `utils/results_tester.js` and `utils/snail-odds-place.js` are helper utilities, not formal automated test suites.
 - Keep changes consistent with existing Express/EJS architecture.
 - Do not mix simulation decision-making into animation/client code.
 - Preserve race snapshot persistence behavior.

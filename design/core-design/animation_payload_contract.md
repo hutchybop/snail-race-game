@@ -115,7 +115,8 @@ This document defines the formal contract between the Express backend and the Ph
 
 - `raceSeed` is required for deterministic timeline generation.
 - `finishPlan` is required and is authoritative for per-snail finish timing.
-- `outcome.minGapMs` is required and currently locked to `300`.
+- `outcome.minGapMs` is required and is server-provided per race payload
+  (validated for range/integrity, not hard-locked to one fixed value).
 
 ## Validation Requirements (Client)
 

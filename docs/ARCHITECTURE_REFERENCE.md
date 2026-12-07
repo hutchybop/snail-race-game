@@ -145,8 +145,12 @@ Run via:
 - `npm run seed:courses`
 - `npm run seed:conditions`
 
-`utils/results_tester.js` is a standalone Monte Carlo simulator for tuning/inspection
-(not an automated test suite).
+Simulation/tuning helpers:
+
+- `utils/results_tester.js` (standalone Monte Carlo utility)
+- `utils/snail-odds-place.js` (drives live app routes for race outcome runs)
+
+These are utilities, not automated test suites.
 
 ## 8. Design and documentation structure
 
@@ -158,11 +162,11 @@ code (current runtime imports none of them).
 
 ## 9. Local development
 
-- Node.js 20+
+- Node.js version compatible with `package.json` `engines` (currently `24.22.1`)
 - `.env` requires `MONGODB_URI` (a full MongoDB connection URI)
 - Start options:
-  - `npx nodemon app.js` (preferred by current workflow)
   - `npm run dev` (Node watch mode)
+  - `npx nodemon app.js` (optional nodemon flow)
   - `npm start` (normal start)
 
 If editing Phaser client code, run both server and race-client watcher.
@@ -172,4 +176,5 @@ If editing Phaser client code, run both server and race-client watcher.
 - Shared host game only (no player auth/session ownership model)
 - Form/page-driven app (minimal JSON API surface, mainly `/health`)
 - Core game/domain logic centralized in `controllers/home.js`
-- No automated tests/lint/typecheck scripts in `package.json`
+- Lint scripts are present (`npm run lint`, `npm run lint:fix`)
+- No automated test or type-check scripts in `package.json`

@@ -28,9 +28,9 @@ This document is the implementation and design plan to deliver that step by step
 - UI style: **clean text/buttons first**; keep track/race as visual focus
 - No procedural runtime generation for course geometry or snail visuals
 
-### Locked Motion Constants (Approved)
+### Motion constants (current contract)
 
-- `minGapMs = 300`
+- `minGapMs` is server-authored per payload (not fixed to a single global value)
 - Gap spread style: **moderate**
 - Max surges per snail: **1**
 - Max stumbles per snail: **1**
@@ -165,7 +165,7 @@ Locked details are documented in `design/phase-02/phase2_motion_contract.md`.
 ### Outcome Lock
 
 - Backend persists each snail's target finish timestamp in `finishPlan`.
-- Enforce minimum adjacent finish gap (`minGapMs = 300`).
+- Enforce minimum adjacent finish gap (`minGapMs` from payload).
 - Generate stat-based curve shape first, then remap time to hit target finish timestamp.
 - This preserves expressive pacing (surges/slumps) without changing winners.
 
@@ -249,7 +249,7 @@ During-race atmospheric FX are deferred to an additional phase after core UI/fin
 - Implement `motion-model.js`
 - Deterministic replay seed per race snapshot
 - Distance-based total duration (20/30/40)
-- Enforce backend `finishPlan` timing and `minGapMs = 300`
+- Enforce backend `finishPlan` timing and payload `minGapMs`
 - Use fixed keyframe generation step (`100ms`)
 
 **Sign-off:** race feels stat-driven, allows overtakes, always matches placements, and respects minimum finish gap.

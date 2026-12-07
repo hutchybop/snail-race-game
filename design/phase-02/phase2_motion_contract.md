@@ -1,4 +1,4 @@
-# Phase 2 Motion Contract (Approved v1.0)
+# Phase 2 Motion Contract (Approved v1.1)
 
 This document locks the motion model rules before implementation. It defines how race playback can feel stat-driven while always matching backend outcomes.
 
@@ -7,9 +7,9 @@ This document locks the motion model rules before implementation. It defines how
 - **Approved**
 - **Implementation status: aligned and implemented (Phase 2.1 + Phase 3)**
 
-## Locked Constants
+## Contract constants
 
-- `minGapMs = 300`
+- `minGapMs` is server-authored per race payload (no single fixed lock value)
 - Gap spread style: **moderate**
 - Maximum surges per snail: **1**
 - Maximum stumbles per snail: **1**
@@ -42,7 +42,7 @@ For each race snapshot, backend must provide:
 
 - `finishTimeMs` must follow `placements` order exactly.
 - Adjacent finishers must satisfy:
-  - `finishTimeMs(place n+1) - finishTimeMs(place n) >= 300`
+  - `finishTimeMs(place n+1) - finishTimeMs(place n) >= minGapMs`
 - No ties allowed.
 
 ## Duration Rules
@@ -86,7 +86,7 @@ This allows overtakes during the race while preserving final outcome.
 ## Hard Invariants (Must Never Break)
 
 1. Final finish order equals backend `placements`.
-2. Minimum finish gap is always respected (`>= 300ms`).
+2. Minimum finish gap is always respected (`>= minGapMs` for that payload).
 3. No ties.
 4. No backward progress.
 5. Lane boundaries are never crossed.
@@ -98,11 +98,11 @@ Phase 2 is complete only when all checks pass:
 
 1. Replaying the same snapshot 10 times yields identical timeline outputs.
 2. Final order always matches backend placements.
-3. Adjacent finish times are never below `300ms`.
+3. Adjacent finish times are never below `minGapMs`.
 4. Overtakes are possible and observed in at least some races.
 5. Motion reads as stat-driven with limited, readable surges/stumbles.
 
 ## Notes
 
 - The purpose of this contract is to prevent disputes about race fairness while preserving excitement and visual personality.
-- Any changes to locked constants require explicit re-approval and a version bump (e.g., `v1.1`).
+- Any changes to contract invariants should be documented with a version bump.

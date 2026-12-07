@@ -39,7 +39,7 @@ The `design/money/` folder contains printable money and a betting slip:
 
 ### Requirements
 
-- Node.js 20 or newer
+- Node.js version compatible with `package.json` `engines` (currently `24.22.1`)
 - Access to a MongoDB database
 
 ### Setup
@@ -79,8 +79,8 @@ The `design/money/` folder contains printable money and a betting slip:
    npm run dev
    ```
 
-   Open <http://127.0.0.1:3010>. For a normal start without watch mode, use
-   `npm start`.
+    Open <http://127.0.0.1:3010>. For a normal start without watch mode, use
+    `npm start`. If you use nodemon locally, `npx nodemon app.js` also works.
 
 The app listens on `127.0.0.1:3010` and has no user accounts or authentication.
 It is currently designed for a host operating it locally. When
@@ -100,6 +100,14 @@ npm run dev:race-client    # Watch and rebuild
 Rebuild the bundle after changing files under `src/race/`. The generated bundle
 is checked into the repository so the app has a client bundle at startup.
 
+## Race tuning and simulation helpers
+
+- Server-side outcome tuning: `config/race-outcome-tuning.js`
+- Client-side motion tuning: `src/race/config/motion-tuning.js`
+- Bulk outcome simulation via live app routes:
+  - `node utils/snail-odds-place.js <number_of_races>`
+  - Appends logs to `utils/snail-odds-place.log`
+
 ## Project documentation
 
 - [Architecture and runtime flow](docs/ARCHITECTURE_REFERENCE.md)
@@ -107,9 +115,10 @@ is checked into the repository so the app has a client bundle at startup.
 - [Project context](design/context/project_context_for_ai.md)
 - [Database seeding guide](utils/db_seeding/readme.md)
 
-There are currently no automated test, lint, or type-check scripts in
-`package.json`. `utils/results_tester.js` is a standalone race simulation
-utility, not an automated test suite.
+`package.json` includes lint scripts (`npm run lint`, `npm run lint:fix`).
+There are currently no automated test or type-check scripts.
+`utils/results_tester.js` and `utils/snail-odds-place.js` are standalone
+simulation/tuning utilities, not automated test suites.
 
 ## Credits and licensing
 

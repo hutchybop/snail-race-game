@@ -8,7 +8,7 @@
 
 Each file should export an array in this style:
 
-#### snails
+#### Snails
 ```js
 const snailSeedData = [
   {
@@ -38,14 +38,15 @@ const courseSeedData = [
   },
 ]
 ```
-#### raceConditions
+#### Race conditions
 ```js
 const raceConditionSeedData = [
   {
     obstacle: 10, // Flat
     weather: 2, // Dry
   },
-  ```
+];
+```
 
 ## 2) Configure MongoDB
 

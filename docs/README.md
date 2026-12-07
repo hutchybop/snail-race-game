@@ -1,14 +1,14 @@
-# Design Notes
+# Project Docs Quick Reference
 
-Simple working notes for this project. Add to this file as needed.
+Quick command and document reference for this repository.
 
-## Local Run Commands
+## Local run commands
 
-- Dev server (nodemon, preferred): `npx nodemon app.js`
 - Dev server (Node watch mode): `npm run dev`
 - Normal start: `npm start`
+- Optional nodemon flow: `npx nodemon app.js`
 
-## Phaser Build Commands
+## Phaser build commands
 
 Phaser race code is bundled from `src/race/` to `public/build/race.bundle.js`.
 
@@ -19,9 +19,17 @@ Phaser race code is bundled from `src/race/` to `public/build/race.bundle.js`.
 
 - Formal backend/frontend race payload schema: `design/core-design/animation_payload_contract.md`
 
-## Recommended Workflow
+## Race tuning helpers
 
-- If you only changed backend/EJS: run `npx nodemon app.js` only.
+- Outcome tuning (server): `config/race-outcome-tuning.js`
+- Motion tuning (client): `src/race/config/motion-tuning.js`
+- Bulk race simulation:
+  - `node utils/snail-odds-place.js <number_of_races>`
+  - Logs to `utils/snail-odds-place.log`
+
+## Recommended workflow
+
+- If you only changed backend/EJS: run `npm run dev` only.
 - If you changed Phaser files in `src/race/`: run both:
-  1. `npx nodemon app.js`
+  1. `npm run dev`
   2. `npm run dev:race-client`
