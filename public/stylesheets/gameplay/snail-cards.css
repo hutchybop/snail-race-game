@@ -17,3 +17,25 @@
 .snail-card {
   height: 100%;
 }
+
+.snail-stat-row-with-image {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* .snail-card-avatar {
+  width: 40px;
+  height: 30px;
+  object-fit: contain;
+  flex: 0 0 auto;
+  transform: rotate(-90deg);
+} */
+.snail-card-avatar {
+  width: 20px;
+  height: 60px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  transform: rotate(-90deg);
+}

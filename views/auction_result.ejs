@@ -57,11 +57,22 @@
             <% } %>
           </div>
           <ul class="list-group list-group-flush">
-            <li class="list-group-item">
-              <% if (isChosenSnail && auctionApplied.statKey === "speed") { %>
-                <strong>Speed: <span class="stat-value"><%= snail.speed %> (+<%= auctionApplied.enhancement %>)</span></strong>
-              <% } else { %>
-                Speed: <span class="stat-value"><%= snail.speed %></span>
+            <li class="list-group-item snail-stat-row-with-image">
+              <span>
+                <% if (isChosenSnail && auctionApplied.statKey === "speed") { %>
+                  <strong>Speed: <span class="stat-value"><%= snail.speed %> (+<%= auctionApplied.enhancement %>)</span></strong>
+                <% } else { %>
+                  Speed: <span class="stat-value"><%= snail.speed %></span>
+                <% } %>
+              </span>
+              <% if (snail.imagePath) { %>
+                <img
+                  class="snail-card-avatar"
+                  src="<%= snail.imagePath %>"
+                  alt="<%= snail.name %> image"
+                  loading="lazy"
+                  onerror="this.style.display='none';"
+                >
               <% } %>
             </li>
             <li class="list-group-item">

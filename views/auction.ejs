@@ -55,7 +55,18 @@
             <% } %>
           </div>
           <ul class="list-group list-group-flush">
-            <li class="list-group-item">Speed: <span class="stat-value"><%= snail.speed %></span></li>
+            <li class="list-group-item snail-stat-row-with-image">
+              <span>Speed: <span class="stat-value"><%= snail.speed %></span></span>
+              <% if (snail.imagePath) { %>
+                <img
+                  class="snail-card-avatar"
+                  src="<%= snail.imagePath %>"
+                  alt="<%= snail.name %> image"
+                  loading="lazy"
+                  onerror="this.style.display='none';"
+                >
+              <% } %>
+            </li>
             <li class="list-group-item">Stamina: <span class="stat-value"><%= snail.stamina %></span></li>
             <li class="list-group-item">Acceleration: <span class="stat-value"><%= snail.accel %></span></li>
             <li class="list-group-item">Agility: <span class="stat-value"><%= snail.agility %></span></li>

@@ -607,7 +607,7 @@ const isTruthyFlag = (value) => {
 const getSnailAssetNumber = (raceNumber) => {
   const parsed = Number.parseInt(String(raceNumber), 10);
   if (Number.isNaN(parsed) || parsed < 1) return "01";
-  return String(Math.min(parsed, 26)).padStart(2, "0");
+  return String(parsed).padStart(2, "0");
 };
 
 const getSnailAssetDescriptor = ({ snail, index, forcePilotSnailAssets = false }) => {
@@ -627,6 +627,17 @@ const getSnailAssetDescriptor = ({ snail, index, forcePilotSnailAssets = false }
     imagePath: `/assets/race/snails/${snailAssetKey}.png`,
   };
 };
+
+const withSnailCardImagePaths = (snails = []) =>
+  snails.map((snail, index) => ({
+    ...snail,
+    imagePath:
+      snail.imagePath ||
+      getSnailAssetDescriptor({
+        snail,
+        index,
+      }).imagePath,
+  }));
 
 const createRaceSnapshot = async (raceNumber) => {
   // Build one race snapshot so betting/race/results stay in sync.
@@ -701,7 +712,7 @@ const createRaceSnapshot = async (raceNumber) => {
         weather: selectedConditions.weather,
       },
     },
-    snails: selectedSnails.map((snail) => ({
+    snails: selectedSnails.map((snail, index) => ({
       name: snail.name,
       race_number: snail.race_number,
       speed: snail.speed,
@@ -721,6 +732,7 @@ const createRaceSnapshot = async (raceNumber) => {
       startingOdds: snail.odds,
       currentOdds: snail.odds,
       oddsBadge: snail.oddsBadge,
+      imagePath: getSnailAssetDescriptor({ snail, index }).imagePath,
     })),
     stableAuction: {
       appears: Math.random() < 0.6,
@@ -792,7 +804,7 @@ module.exports.betting = async (req, res) => {
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,
-    snails: currentRace.snails,
+    snails: withSnailCardImagePaths(currentRace.snails),
   });
 };
 
@@ -835,7 +847,7 @@ module.exports.auction = async (req, res) => {
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,
-    snails: currentRace.snails,
+    snails: withSnailCardImagePaths(currentRace.snails),
     enhancement: currentRace.stableAuction.enhancement,
     statOptions: AUCTION_STAT_OPTIONS,
   });
@@ -921,7 +933,7 @@ module.exports.auctionResult = async (req, res) => {
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,
-    snails: currentRace.snails,
+    snails: withSnailCardImagePaths(currentRace.snails),
     auctionSummary: getAuctionSummary(currentRace),
   });
 };
