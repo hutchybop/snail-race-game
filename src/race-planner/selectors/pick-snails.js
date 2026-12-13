@@ -1,9 +1,9 @@
 const getSnailKey = (snail) =>
   String(
-    snail?._id ??
+    snail?.race_number ??
+      snail?._id ??
       snail?.id ??
       snail?.snailId ??
-      snail?.race_number ??
       snail?.name ??
       ""
   ).trim();

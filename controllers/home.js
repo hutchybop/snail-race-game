@@ -5,8 +5,9 @@ const { Game } = require("../models/Game");
 const { OUTCOME_TUNING } = require("../config/race-outcome-tuning");
 const { calculateSuitability } = require("../src/race-planner/scoring/suitability");
 const { calculateWinProbabilities } = require("../src/race-planner/scoring/probabilities");
-const { toDecimalOdds, assignDecimalOdds } = require("../src/race-planner/scoring/odds");
-const { getRaceFavoriteOddsSummary } = require("../src/race-planner/scoring/classify-race");
+const { toDecimalOdds } = require("../src/race-planner/scoring/odds");
+const { RACE_PLANNER_CONFIG } = require("../src/race-planner/config");
+const { buildSlate } = require("../src/race-planner/planner/build-slate");
 const { createHash } = require("node:crypto");
 
 // Game length for a full host session.
@@ -40,121 +41,6 @@ const DISTANCE_DURATION_MS = {
   Short: 20_000,
   Medium: 30_000,
   Long: 40_000,
-};
-
-// Return a single random item from an array.
-const getRandomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
-// Return a random set of unique items (shuffle + slice).
-const getRandomUniqueItems = (arr, count) => {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, count);
-};
-
-// Map numeric course stat (1-10) to display label.
-const getGroundTypeLabel = (value) => {
-  if (value <= 2) return "Firm";
-  if (value <= 4) return "Good";
-  if (value <= 6) return "Soft";
-  if (value <= 8) return "Heavy";
-  return "Muddy";
-};
-
-// Map numeric distance stat (1-10) to display label.
-const getDistanceLabel = (value) => {
-  if (value <= 3) return "Short";
-  if (value <= 6) return "Medium";
-  return "Long";
-};
-
-// Map numeric bends stat (1-10) to display label.
-const getBendsLabel = (value) => {
-  if (value <= 3) return "Gentle";
-  if (value <= 6) return "Straight";
-  if (value <= 8) return "Multiple";
-  return "Sharp";
-};
-
-// Map numeric obstacle stat (1-10) to display label.
-const getObstacleLabel = (value) => {
-  if (value <= 3) return "Puddles";
-  if (value <= 6) return "Uneven";
-  if (value <= 8) return "Loose";
-  return "Flat";
-};
-
-// Map numeric weather stat (1-10) to display label.
-const getWeatherLabel = (value) => {
-  if (value <= 4) return "Dry";
-  if (value <= 7) return "Rain";
-  return "Windy";
-};
-
-const assignProbabilitiesAndOdds = (snails) => {
-  const snailsWithWinProbability = calculateWinProbabilities(snails, {
-    oddsTemperature: ODDS_TEMPERATURE,
-  });
-  const snailsWithOdds = assignDecimalOdds(snailsWithWinProbability);
-
-  snails.forEach((snail, index) => {
-    snail.winProbability = snailsWithOdds[index].winProbability;
-    snail.odds = snailsWithOdds[index].odds;
-  });
-};
-
-// Small utility for outlier badge thresholding.
-const getMedian = (values) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-
-  if (sorted.length % 2 === 0) {
-    return (sorted[middle - 1] + sorted[middle]) / 2;
-  }
-  return sorted[middle];
-};
-
-// Assign one odds badge per snail using display odds tiers.
-const assignOddsBadges = (snails) => {
-  if (!snails.length) return;
-
-  const { favoriteOdds, secondFavoriteOdds, favoriteCount } =
-    getRaceFavoriteOddsSummary(snails);
-  const medianOdds = getMedian(snails.map((snail) => snail.odds));
-  const outlierThreshold = Math.max(10, medianOdds + 2);
-
-  snails.forEach((snail) => {
-    snail.oddsBadge = null;
-
-    if (snail.odds === favoriteOdds) {
-      snail.oddsBadge = {
-        label: favoriteCount > 1 ? "JOINT FAV" : "FAV",
-        tone: "fav",
-      };
-      return;
-    }
-
-    if (
-      typeof secondFavoriteOdds !== "undefined" &&
-      snail.odds === secondFavoriteOdds
-    ) {
-      snail.oddsBadge = {
-        label: "2ND FAV",
-        tone: "second",
-      };
-      return;
-    }
-
-    if (snail.odds >= outlierThreshold) {
-      snail.oddsBadge = {
-        label: "OUTLIER",
-        tone: "outlier",
-      };
-    }
-  });
 };
 
 // Single shared host game document (always one in this app design).
@@ -526,15 +412,15 @@ const withSnailCardImagePaths = (snails = []) =>
       }).imagePath,
   }));
 
-const createRaceSnapshot = async (raceNumber) => {
-  // Build one race snapshot so betting/race/results stay in sync.
-  const [courses, raceConditions, snails] = await Promise.all([
+const buildPlannedRaces = async () => {
+  // Build full 10-race slate up front for the full game.
+  const [allCourses, allRaceConditions, snails] = await Promise.all([
     Course.find({}).lean(),
     RaceCondition.find({}).lean(),
     Snail.find({}).lean(),
   ]);
 
-  if (!courses.length || !raceConditions.length || !snails.length) {
+  if (!allCourses.length || !allRaceConditions.length || !snails.length) {
     throw new Error("Missing seed data for courses, race conditions, or snails.");
   }
 
@@ -543,105 +429,41 @@ const createRaceSnapshot = async (raceNumber) => {
   const forcedWeather = getOptionalNumericEnv(process.env.FORCE_WEATHER);
   const forcedObstacle = getOptionalNumericEnv(process.env.FORCE_OBSTACLE);
 
-  // Race field size is random between 3 and 8 (capped by available snails).
-  let selectedCourse = getRandomItem(courses);
+  let courses = allCourses;
   if (canForceTrackVariant && forcedCourseName) {
-    const matchedCourse = courses.find((course) => course.name === forcedCourseName);
-    if (matchedCourse) selectedCourse = matchedCourse;
+    const matchingCourses = allCourses.filter((course) => course.name === forcedCourseName);
+    if (matchingCourses.length) courses = matchingCourses;
   }
 
-  let selectedConditions = getRandomItem(raceConditions);
+  let raceConditions = allRaceConditions;
   if (canForceTrackVariant && (forcedWeather !== null || forcedObstacle !== null)) {
-    const matchedConditions = raceConditions.find((condition) => {
+    const matchingConditions = allRaceConditions.filter((condition) => {
       const weatherMatches = forcedWeather === null || condition.weather === forcedWeather;
       const obstacleMatches = forcedObstacle === null || condition.obstacle === forcedObstacle;
       return weatherMatches && obstacleMatches;
     });
-
-    if (matchedConditions) selectedConditions = matchedConditions;
+    if (matchingConditions.length) raceConditions = matchingConditions;
   }
 
-  const requestedSnailCount = Math.floor(Math.random() * 6) + 3;
-  const snailCount = Math.min(requestedSnailCount, snails.length);
-  const selectedSnails = getRandomUniqueItems(snails, snailCount);
-
-  const raceInput = {
-    snails: selectedSnails,
-    course: selectedCourse,
-    conditions: selectedConditions,
-  };
-
-  selectedSnails.forEach((snail) => {
-    snail.suitability = calculateSuitability(snail, raceInput);
-  });
-  assignProbabilitiesAndOdds(selectedSnails);
-  assignOddsBadges(selectedSnails);
-
-  // Persist only the data needed for display/progression continuity.
-  return {
-    raceNumber,
-    course: {
-      name: selectedCourse.name,
-      groundType: getGroundTypeLabel(selectedCourse.ground_type),
-      distance: getDistanceLabel(selectedCourse.distance),
-      bends: getBendsLabel(selectedCourse.bends),
-      raw: {
-        ground_type: selectedCourse.ground_type,
-        distance: selectedCourse.distance,
-        bends: selectedCourse.bends,
-      },
+  const plannerResult = buildSlate(
+    {
+      courses,
+      raceConditions,
+      snails,
     },
-    conditions: {
-      obstacle: getObstacleLabel(selectedConditions.obstacle),
-      weather: getWeatherLabel(selectedConditions.weather),
-      raw: {
-        obstacle: selectedConditions.obstacle,
-        weather: selectedConditions.weather,
-      },
-    },
-    snails: selectedSnails.map((snail, index) => ({
-      name: snail.name,
-      race_number: snail.race_number,
-      speed: snail.speed,
-      stamina: snail.stamina,
-      accel: snail.accel,
-      agility: snail.agility,
-      temp: snail.temp,
-      ground_suit: snail.ground_suit,
-      firm: snail.firm,
-      good: snail.good,
-      soft: snail.soft,
-      heavy: snail.heavy,
-      muddy: snail.muddy,
-      suitability: snail.suitability,
-      winProbability: snail.winProbability,
-      odds: snail.odds,
-      startingOdds: snail.odds,
-      currentOdds: snail.odds,
-      oddsBadge: snail.oddsBadge,
-      imagePath: getSnailAssetDescriptor({ snail, index }).imagePath,
-    })),
-    stableAuction: {
-      appears: Math.random() < 0.6,
-      enhancement: Math.floor(Math.random() * 5) + 1,
-      applied: false,
-      skipped: false,
-      selection: null,
-    },
-    result: null,
-  };
+    {
+      config: RACE_PLANNER_CONFIG,
+    }
+  );
+
+  return plannerResult.races;
 };
 
-// Create and store current race snapshot only when first needed.
 const ensureCurrentRace = async (game) => {
   const currentRace = getCurrentRace(game);
   if (currentRace) return currentRace;
 
-  const newRace = await createRaceSnapshot(game.currentRaceNumber);
-  game.races.push(newRace);
-  game.markModified("races");
-  await game.save();
-  return newRace;
+  throw new Error(`Missing planned race snapshot for race ${game.currentRaceNumber}.`);
 };
 
 module.exports.index = async (req, res) => {
@@ -663,13 +485,15 @@ module.exports.index = async (req, res) => {
 
 module.exports.startGame = async (req, res) => {
   // Single shared host game: replace any old game with a fresh one.
+  const plannedRaces = await buildPlannedRaces();
+
   await Game.deleteMany({});
   await Game.create({
     status: "active",
     currentRaceNumber: 1,
     totalRaces: TOTAL_RACES,
     currentStage: "betting",
-    races: [],
+    races: plannedRaces,
   });
 
   res.redirect("/betting");
