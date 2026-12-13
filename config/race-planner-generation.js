@@ -39,6 +39,18 @@ const RACE_PLANNER_GENERATION = {
   topAttemptPoolSize: 12,
 
   /**
+   * Maximum retries when a freshly planned slate collides with an already-used
+   * signature at persistence time.
+   * Lower => fail faster under heavy concurrency/collision pressure.
+   * Higher => more chances to regenerate a unique slate before surfacing error.
+   * starter range: 3 - 15
+   * baseline: 8
+   * active value: 8
+   * category: generation heuristic
+   */
+  maxSlateSignatureCollisionRetries: 8,
+
+  /**
    * Ordered strict-mode relaxation steps.
    * Applied only after strict attempts are exhausted.
    * Lower/earlier steps preserve behavior closer to baseline constraints.

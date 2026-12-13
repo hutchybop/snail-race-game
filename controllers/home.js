@@ -8,6 +8,7 @@ const { calculateWinProbabilities } = require("../src/race-planner/scoring/proba
 const { toDecimalOdds } = require("../src/race-planner/scoring/odds");
 const { RACE_PLANNER_CONFIG } = require("../src/race-planner/config");
 const { buildSlate } = require("../src/race-planner/planner/build-slate");
+const { createUniqueGameFromPlanner } = require("../src/race-planner/persistence/slate-history-repo");
 const { createHash } = require("node:crypto");
 
 // Game length for a full host session.
@@ -412,7 +413,7 @@ const withSnailCardImagePaths = (snails = []) =>
       }).imagePath,
   }));
 
-const buildPlannedRaces = async () => {
+const buildPlannedSlate = async () => {
   // Build full 10-race slate up front for the full game.
   const [allCourses, allRaceConditions, snails] = await Promise.all([
     Course.find({}).lean(),
@@ -456,7 +457,7 @@ const buildPlannedRaces = async () => {
     }
   );
 
-  return plannerResult.races;
+  return plannerResult;
 };
 
 const ensureCurrentRace = async (game) => {
@@ -484,16 +485,20 @@ module.exports.index = async (req, res) => {
 };
 
 module.exports.startGame = async (req, res) => {
-  // Single shared host game: replace any old game with a fresh one.
-  const plannedRaces = await buildPlannedRaces();
-
-  await Game.deleteMany({});
-  await Game.create({
-    status: "active",
-    currentRaceNumber: 1,
-    totalRaces: TOTAL_RACES,
-    currentStage: "betting",
-    races: plannedRaces,
+  // Single shared host game: atomically reserve a unique slate signature and
+  // replace any previous game in one transaction.
+  await createUniqueGameFromPlanner({
+    planningVersion: RACE_PLANNER_CONFIG.planningVersion,
+    outcomeConfig: RACE_PLANNER_CONFIG.outcome,
+    maxSignatureCollisionRetries: RACE_PLANNER_CONFIG.generation.maxSlateSignatureCollisionRetries,
+    buildSlate: buildPlannedSlate,
+    buildGameDoc: ({ races }) => ({
+      status: "active",
+      currentRaceNumber: 1,
+      totalRaces: TOTAL_RACES,
+      currentStage: "betting",
+      races,
+    }),
   });
 
   res.redirect("/betting");

@@ -63,6 +63,7 @@ test("planner shared classification and mode names remain stable", () => {
 });
 
 test("generation config includes required relaxation order shape", () => {
+  assert.equal(RACE_PLANNER_GENERATION.maxSlateSignatureCollisionRetries, 8);
   assert.equal(RACE_PLANNER_GENERATION.relaxationOrder.length, 4);
   assert.deepEqual(RACE_PLANNER_GENERATION.relaxationOrder, [
     "softenAdjacencyHeuristics",
