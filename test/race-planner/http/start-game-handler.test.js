@@ -32,6 +32,7 @@ test("strict planning failure returns explicit 503 redirect with override-enable
     logger: {
       error: () => {},
       warn: () => {},
+      info: () => {},
     },
   });
 
@@ -56,6 +57,7 @@ test("invalid relaxed override token returns explicit 400 redirect", async () =>
     logger: {
       error: () => {},
       warn: () => {},
+      info: () => {},
     },
   });
 
@@ -77,6 +79,7 @@ test("explicit relaxed override success is marked and redirected to betting", as
   let cleared = false;
   let receivedMode = null;
   const warns = [];
+  const infos = [];
 
   const handler = createStartGameHandler({
     startGamePlanner: async ({ planningMode }) => {
@@ -94,6 +97,7 @@ test("explicit relaxed override success is marked and redirected to betting", as
     logger: {
       error: () => {},
       warn: (message, payload) => warns.push({ message, payload }),
+      info: (message, payload) => infos.push({ message, payload }),
     },
   });
 
@@ -113,6 +117,10 @@ test("explicit relaxed override success is marked and redirected to betting", as
     warns.some((entry) => entry.message.includes("relaxed override")),
     true
   );
+  assert.equal(
+    infos.some((entry) => entry.message.includes("planned slate metrics")),
+    true
+  );
 });
 
 test("override mode is never activated silently without explicit request", async () => {
@@ -128,6 +136,7 @@ test("override mode is never activated silently without explicit request", async
     logger: {
       error: () => {},
       warn: () => {},
+      info: () => {},
     },
   });
 
@@ -137,4 +146,60 @@ test("override mode is never activated silently without explicit request", async
 
   assert.equal(receivedMode, PLANNING_MODE.STRICT);
   assert.deepEqual(res.redirects[0], ["/betting"]);
+});
+
+test("success logging includes telemetry summary fields when planner provides slate metrics", async () => {
+  const infos = [];
+  const handler = createStartGameHandler({
+    startGamePlanner: async () => ({
+      collisions: 0,
+      signature: "sig-telemetry",
+      plannerResult: {
+        slateMetrics: {
+          raceCount: 10,
+          fairness: {
+            dominantCount: 1,
+            lowOddsTotalCount: 2,
+          },
+          courseDistribution: {
+            uniqueBaseCourseCount: 6,
+            maxRacesOnSingleBaseCourse: 3,
+            immediateCourseRepeats: 1,
+          },
+          snailDiversity: {
+            uniqueSnailsPerGame: 20,
+            maxAppearancesPerSnail: 4,
+            repetitionConcentration: 0.04,
+          },
+        },
+      },
+    }),
+    readRelaxedOverrideToken: () => null,
+    clearRelaxedOverrideToken: () => {},
+    issuePlannerFailureFlash: () => {},
+    logger: {
+      error: () => {},
+      warn: () => {},
+      info: (message, payload) => infos.push({ message, payload }),
+    },
+  });
+
+  const req = { body: {} };
+  const res = createMockRes();
+  await handler(req, res, () => {});
+
+  assert.equal(infos.length, 1);
+  assert.equal(infos[0].payload.planningMode, PLANNING_MODE.STRICT);
+  assert.equal(infos[0].payload.slateSignature, "sig-telemetry");
+  assert.deepEqual(infos[0].payload.plannerSummary, {
+    raceCount: 10,
+    dominantCount: 1,
+    lowOddsTotalCount: 2,
+    uniqueBaseCourseCount: 6,
+    maxRacesOnSingleBaseCourse: 3,
+    uniqueSnailsPerGame: 20,
+    maxAppearancesPerSnail: 4,
+    immediateCourseRepeats: 1,
+    repetitionConcentration: 0.04,
+  });
 });

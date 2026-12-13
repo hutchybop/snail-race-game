@@ -28,4 +28,7 @@ test("buildSlate returns hard-valid planned slate with 10 races", () => {
   assert.equal(result.hardCheck.metrics.dominantCount <= 2, true);
   assert.equal(result.hardCheck.metrics.maxAppearancesPerSnail <= 4, true);
   assert.equal(result.hardCheck.metrics.uniqueSnailsPerGame >= 18, true);
+  assert.equal(result.slateMetrics.fairness.lowOddsTotalCount <= 2, true);
+  assert.equal(result.slateMetrics.courseDistribution.uniqueBaseCourseCount >= 6, true);
+  assert.equal(result.slateMetrics.snailDiversity.maxAppearancesPerSnail <= 4, true);
 });

@@ -94,7 +94,7 @@ const createUniqueGameFromPlanner = async (
   while (collisions <= maxSignatureCollisionRetries) {
     const plannerResult = await buildSlate();
     const races = plannerResult?.races ?? plannerResult;
-    const metrics = plannerResult?.hardCheck?.metrics ?? null;
+    const metrics = plannerResult?.slateMetrics ?? plannerResult?.hardCheck?.metrics ?? null;
     const signature = signatureFn({
       races,
       planningVersion,

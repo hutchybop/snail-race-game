@@ -4,6 +4,7 @@ const {
   getRelaxationSteps,
 } = require("../constraints/relaxation-policy");
 const { RaceSlatePlanningError } = require("./race-slate-planning-error");
+const { computeSlateMetrics } = require("../telemetry/compute-slate-metrics");
 
 const summarizeViolations = (violations = []) =>
   violations.reduce((acc, violation) => {
@@ -108,6 +109,13 @@ const buildSlate = (
     softScore: bestValidAttempt.softScore,
     attemptsRan,
     appliedRelaxationSteps: bestValidAttempt.appliedRelaxationSteps,
+    slateMetrics: computeSlateMetrics(bestValidAttempt.races, config, {
+      planningVersion: config.planningVersion ?? null,
+      attemptsRan,
+      appliedRelaxationSteps: bestValidAttempt.appliedRelaxationSteps,
+      hardMetrics: bestValidAttempt.hardCheck.metrics,
+      softScore: bestValidAttempt.softScore,
+    }),
   };
 };
 

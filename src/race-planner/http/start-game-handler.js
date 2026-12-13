@@ -1,6 +1,7 @@
 const { PLANNING_MODE } = require("../types");
 const { RaceSlatePlanningError, toRaceSlatePlanningError } = require("../planner/race-slate-planning-error");
 const { sendStatusRedirect } = require("./status-redirect");
+const { summarizeSlateMetricsForLog } = require("../telemetry/compute-slate-metrics");
 
 const createStartGameHandler = ({
   startGamePlanner,
@@ -10,6 +11,13 @@ const createStartGameHandler = ({
   sendFailureRedirect = sendStatusRedirect,
   logger = console,
 }) => async (req, res, next) => {
+  const logInfo =
+    typeof logger.info === "function"
+      ? logger.info.bind(logger)
+      : typeof logger.log === "function"
+        ? logger.log.bind(logger)
+        : () => {};
+
   const requestedMode =
     req?.body?.planningMode === PLANNING_MODE.RELAXED_OVERRIDE
       ? PLANNING_MODE.RELAXED_OVERRIDE
@@ -30,6 +38,18 @@ const createStartGameHandler = ({
 
   try {
     const result = await startGamePlanner({ planningMode: requestedMode });
+    const slateMetrics =
+      result?.plannerResult?.slateMetrics ??
+      result?.plannerResult?.hardCheck?.metrics ??
+      result?.game?.slateMetrics ??
+      null;
+    const plannerSummary = summarizeSlateMetricsForLog(slateMetrics);
+
+    logInfo("[race-planner] game started with planned slate metrics", {
+      planningMode: requestedMode,
+      slateSignature: result?.signature ?? result?.game?.slateSignature ?? null,
+      plannerSummary,
+    });
 
     if (result?.collisions > 0) {
       logger.warn("[race-planner] unique signature collisions recovered", {
