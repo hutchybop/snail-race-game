@@ -3,6 +3,10 @@ const { RaceCondition } = require("../models/RaceCondition");
 const { Snail } = require("../models/Snail");
 const { Game } = require("../models/Game");
 const { OUTCOME_TUNING } = require("../config/race-outcome-tuning");
+const { calculateSuitability } = require("../src/race-planner/scoring/suitability");
+const { calculateWinProbabilities } = require("../src/race-planner/scoring/probabilities");
+const { toDecimalOdds, assignDecimalOdds } = require("../src/race-planner/scoring/odds");
+const { getRaceFavoriteOddsSummary } = require("../src/race-planner/scoring/classify-race");
 const { createHash } = require("node:crypto");
 
 // Game length for a full host session.
@@ -90,124 +94,15 @@ const getWeatherLabel = (value) => {
   return "Windy";
 };
 
-// Numeric ranges used to determine current ground category.
-const groundTypes = {
-  firm: [1, 2],
-  good: [3, 4],
-  soft: [5, 6],
-  heavy: [7, 8],
-  muddy: [9, 10],
-};
-
-// Weighting profile per ground type (weights sum to 1).
-const groundProfiles = {
-  firm: { firm: 0.6, speed: 0.2, accel: 0.2 },
-  good: { good: 0.6, speed: 0.2, accel: 0.2 },
-  soft: { soft: 0.7, stamina: 0.3 },
-  heavy: { heavy: 0.6, stamina: 0.2, agility: 0.2 },
-  muddy: { muddy: 0.6, stamina: 0.2, agility: 0.2 },
-};
-
-// Relative importance of each race factor in final suitability score.
-const suitabilityWeights = {
-  ground: 30,
-  distance: 20,
-  bend: 20,
-  obstacle: 15,
-  weather: 15,
-};
-
-// Convert snail + race setup into a single suitability percentage (0-100 scale).
-const calculateSuitability = (snail, race) => {
-  const { course, conditions } = race;
-  // Find ground bucket (firm/good/soft/heavy/muddy) from course value.
-  const ground = Object.keys(groundTypes).find((type) =>
-    groundTypes[type].includes(course.ground_type)
-  );
-
-  // Ground score from the selected profile mix.
-  const groundProfile = groundProfiles[ground];
-  const groundScore = Object.entries(groundProfile).reduce(
-    (score, [attribute, weight]) => score + snail[attribute] * weight,
-    0
-  );
-
-  // Distance score profile by short/medium/long bucket.
-  const distanceScore =
-    course.distance <= 3
-      ? (snail.speed + snail.accel) / 2
-      : course.distance <= 6
-        ? (snail.speed + snail.temp) / 2
-        : (snail.speed + snail.stamina) / 2;
-
-  // Bend score profile by straightness/turn intensity.
-  const bendScore =
-    course.bends <= 3
-      ? (snail.speed + snail.agility) / 2
-      : course.bends <= 6
-        ? (snail.speed + snail.accel) / 2
-        : course.bends <= 8
-          ? (snail.agility + snail.stamina) / 2
-          : snail.agility;
-
-  // Obstacle score profile by obstacle severity.
-  const obstacleScore =
-    conditions.obstacle <= 3
-      ? (snail.muddy + snail.agility) / 2
-      : conditions.obstacle <= 6
-        ? (snail.agility + snail.stamina) / 2
-        : conditions.obstacle <= 8
-          ? (snail.heavy + snail.agility) / 2
-          : (snail.speed + snail.accel) / 2;
-
-  // Weather score profile by dry/rain/windy bucket.
-  const weatherScore =
-    conditions.weather <= 4
-      ? (snail.speed + snail.temp) / 2
-      : conditions.weather <= 7
-        ? (snail.temp + snail.accel) / 2
-        : (snail.stamina + snail.temp) / 2;
-
-  // Normalize weighted total to one final figure.
-  const totalWeight = Object.values(suitabilityWeights).reduce(
-    (sum, weight) => sum + weight,
-    0
-  );
-
-  const overall =
-    (groundScore * suitabilityWeights.ground +
-      distanceScore * suitabilityWeights.distance +
-      bendScore * suitabilityWeights.bend +
-      obstacleScore * suitabilityWeights.obstacle +
-      weatherScore * suitabilityWeights.weather) /
-    totalWeight;
-
-  return Math.round(((overall - 1) / 9) * 1000) / 10;
-};
-
-// House edge used when converting probability to displayed decimal odds.
-// Set to 0 for "fair" odds.
-const BOOKMAKER_MARGIN = 0.08;
-
-// Turn suitability into win probabilities + rounded display odds.
-const toDecimalOdds = (winProbability) => {
-  const decimalOdds = 1 / (winProbability * (1 + BOOKMAKER_MARGIN));
-  const oddsToNearestHalf = Math.round(decimalOdds * 2) / 2;
-  return Math.max(1.5, oddsToNearestHalf);
-};
-
-const assignOdds = (snails) => {
-  const bestSuitability = Math.max(...snails.map((snail) => snail.suitability));
-  const strengths = snails.map((snail) =>
-    Math.exp((snail.suitability - bestSuitability) / ODDS_TEMPERATURE)
-  );
-  const totalStrength = strengths.reduce((sum, strength) => sum + strength, 0);
+const assignProbabilitiesAndOdds = (snails) => {
+  const snailsWithWinProbability = calculateWinProbabilities(snails, {
+    oddsTemperature: ODDS_TEMPERATURE,
+  });
+  const snailsWithOdds = assignDecimalOdds(snailsWithWinProbability);
 
   snails.forEach((snail, index) => {
-    const winProbability = strengths[index] / totalStrength;
-
-    snail.winProbability = winProbability;
-    snail.odds = toDecimalOdds(winProbability);
+    snail.winProbability = snailsWithOdds[index].winProbability;
+    snail.odds = snailsWithOdds[index].odds;
   });
 };
 
@@ -226,13 +121,8 @@ const getMedian = (values) => {
 const assignOddsBadges = (snails) => {
   if (!snails.length) return;
 
-  const sortedUniqueOdds = [...new Set(snails.map((snail) => snail.odds))].sort(
-    (a, b) => a - b
-  );
-
-  const favoriteOdds = sortedUniqueOdds[0];
-  const secondFavoriteOdds = sortedUniqueOdds[1];
-  const favoriteCount = snails.filter((snail) => snail.odds === favoriteOdds).length;
+  const { favoriteOdds, secondFavoriteOdds, favoriteCount } =
+    getRaceFavoriteOddsSummary(snails);
   const medianOdds = getMedian(snails.map((snail) => snail.odds));
   const outlierThreshold = Math.max(10, medianOdds + 2);
 
@@ -342,14 +232,12 @@ const recalculateRaceAfterAuction = (race) => {
     snail.suitability = calculateSuitability(snail, raceInput);
   });
 
-  const bestSuitability = Math.max(...race.snails.map((snail) => snail.suitability));
-  const strengths = race.snails.map((snail) =>
-    Math.exp((snail.suitability - bestSuitability) / ODDS_TEMPERATURE)
-  );
-  const totalStrength = strengths.reduce((sum, strength) => sum + strength, 0);
+  const snailsWithWinProbability = calculateWinProbabilities(race.snails, {
+    oddsTemperature: ODDS_TEMPERATURE,
+  });
 
   race.snails.forEach((snail, index) => {
-    snail.winProbability = strengths[index] / totalStrength;
+    snail.winProbability = snailsWithWinProbability[index].winProbability;
     snail.currentOdds = toDecimalOdds(snail.winProbability);
   });
 
@@ -686,7 +574,7 @@ const createRaceSnapshot = async (raceNumber) => {
   selectedSnails.forEach((snail) => {
     snail.suitability = calculateSuitability(snail, raceInput);
   });
-  assignOdds(selectedSnails);
+  assignProbabilitiesAndOdds(selectedSnails);
   assignOddsBadges(selectedSnails);
 
   // Persist only the data needed for display/progression continuity.

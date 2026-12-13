@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
-    "test": "node --test test/**/*.test.js",
+    "test": "node --test \"test/**/*.test.js\"",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "build:race-client": "esbuild src/race/index.js --bundle --platform=browser --format=iife --outfile=public/build/race.bundle.js --sourcemap",
