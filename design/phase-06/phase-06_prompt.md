@@ -24,7 +24,7 @@ You are working in the `snail-race-game` repo.
 8. Add/update tests required by this issue.
 9. Run relevant tests and checks. Fix any failures caused by your changes.
 10. Review your changes before committing.
-11. Commit and push the changes to the existing branch.
+11. Commit the changes to the existing branch.
 12. At the end, provide:
    - concise summary of changes,
    - files changed,
