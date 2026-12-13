@@ -34,7 +34,7 @@ const OUTCOME_TUNING = {
    * medium: 1.3
    * high chaos: 1.1
    * baseline: 1.8
-   * active value: 1.9
+   * active value: 1.6
    */
   placingProbabilityGamma: 1.6,
 
