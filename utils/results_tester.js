@@ -1,21 +1,38 @@
 /**
- * Monte Carlo tester for race outcome behavior.
+ * Monte Carlo tester for race outcome behavior against current app-style logic.
  *
  * What it checks:
  * - How often the lowest-odds runner ("favorite") wins.
  * - How often the highest-odds runner ("longshot") finishes last.
  *
  * It compares 3 modes:
- * 1) originalWinnerOnly  -> winner selection from race_design.js style (no full placings)
+ * 1) originalWinnerOnly  -> winner-only draw from winProbability (no full placings)
  * 2) rawPlacings         -> full placings using winProbability directly
- * 3) currentPlacings     -> full placings using CURRENT app logic (randomness blend)
+ * 3) currentPlacings     -> full placings using app-style weighting:
+ *                           weight = winProbability ^ placingGamma
+ *
+ * Defaults:
+ * - oddsTemperature comes from config/race-outcome-tuning.js
+ * - placingGamma comes from config/race-outcome-tuning.js unless CLI arg #3 is provided
+ * - bookmaker margin remains local in this script (currently 0.08)
  *
  * Usage:
  *   node utils/results_tester.js
  *   node utils/results_tester.js 100000
  *   node utils/results_tester.js 100000 1.6
+ *
+ * Output:
+ * - For all modes: favorite-win metrics
+ * - For placings modes (rawPlacings/currentPlacings): longshot-last metrics
  */
 
+// Example outputs + what differs:
+// - originalWinnerOnly prints only favorite metrics.
+// - rawPlacings and currentPlacings print favorite + longshot metrics.
+// - currentPlacings uses app-style gamma re-weighting:
+//   weight = winProbability ^ placingGamma
+//
+// Example metric meanings:
 // - favorite wins (% all races): 38.34
 // In 38.34% of all simulated races, a snail tied for lowest odds won.
 // - single-favorite races (%): 87.34
@@ -32,9 +49,12 @@
 const { snailSeedData } = require("./db_seeding/snailSeedData");
 const { courseSeedData } = require("./db_seeding/courseSeedData");
 const { raceConditionSeedData } = require("./db_seeding/raceConditionSeedData");
+const { OUTCOME_TUNING } = require("../config/race-outcome-tuning");
 
 const iterations = Number.parseInt(process.argv[2] || "50000", 10);
-const placingGamma = Number.parseFloat(process.argv[3] || "1.6");
+const placingGamma = Number.parseFloat(
+  process.argv[3] || String(OUTCOME_TUNING.placingProbabilityGamma)
+);
 
 if (!Number.isInteger(iterations) || iterations <= 0) {
   console.error("Please provide a positive integer for trial count.");
@@ -80,7 +100,7 @@ const suitabilityWeights = {
   weather: 15,
 };
 
-const ODDS_TEMPERATURE = 12;
+const ODDS_TEMPERATURE = OUTCOME_TUNING.oddsTemperature;
 const BOOKMAKER_MARGIN = 0.08;
 
 const calculateSuitability = (snail, race) => {

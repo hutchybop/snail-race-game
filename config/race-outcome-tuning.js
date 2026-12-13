@@ -24,7 +24,7 @@ const OUTCOME_TUNING = {
    * baseline: 12
    * active value: 10
    */
-  oddsTemperature: 9,
+  oddsTemperature: 10,
 
   /**
    * Re-weighting strength for placement draws: weight = winProbability ^ gamma.
@@ -36,7 +36,7 @@ const OUTCOME_TUNING = {
    * baseline: 1.8
    * active value: 1.9
    */
-  placingProbabilityGamma: 2.0,
+  placingProbabilityGamma: 1.6,
 
   /**
    * Minimum finish-time gap (ms) between adjacent placings in animation payload.
