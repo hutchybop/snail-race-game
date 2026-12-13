@@ -3,6 +3,7 @@ const { RACE_PLANNER_CONSTRAINTS } = require("../../../config/race-planner-const
 const { RACE_PLANNER_DIVERSITY } = require("../../../config/race-planner-diversity");
 const { RACE_PLANNER_GENERATION } = require("../../../config/race-planner-generation");
 const { RACE_PLANNER_BASELINE_PROFILES } = require("../../../config/race-planner-baseline-profiles");
+const { RACE_PLANNER_OVERRIDE } = require("../../../config/race-planner-override");
 const { PLANNING_VERSION } = require("../types");
 
 /**
@@ -25,6 +26,9 @@ const RACE_PLANNER_CONFIG = {
   },
   generation: {
     ...RACE_PLANNER_GENERATION,
+  },
+  override: {
+    ...RACE_PLANNER_OVERRIDE,
   },
 };
 

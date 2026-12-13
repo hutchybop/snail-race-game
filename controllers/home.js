@@ -7,8 +7,17 @@ const { calculateSuitability } = require("../src/race-planner/scoring/suitabilit
 const { calculateWinProbabilities } = require("../src/race-planner/scoring/probabilities");
 const { toDecimalOdds } = require("../src/race-planner/scoring/odds");
 const { RACE_PLANNER_CONFIG } = require("../src/race-planner/config");
+const { PLANNING_MODE } = require("../src/race-planner/types");
 const { buildSlate } = require("../src/race-planner/planner/build-slate");
-const { createUniqueGameFromPlanner } = require("../src/race-planner/persistence/slate-history-repo");
+const { getPlannerConfigForMode } = require("../src/race-planner/planner/get-planner-config-for-mode");
+const { createUniqueGameFromPlannerSafe } = require("../src/race-planner/persistence/slate-history-repo");
+const { createStartGameHandler } = require("../src/race-planner/http/start-game-handler");
+const {
+  consumePlannerFlash,
+  issuePlannerFailureFlash,
+  readRelaxedOverrideToken,
+  clearRelaxedOverrideToken,
+} = require("../src/race-planner/http/planner-flash");
 const { createHash } = require("node:crypto");
 
 // Game length for a full host session.
@@ -413,7 +422,7 @@ const withSnailCardImagePaths = (snails = []) =>
       }).imagePath,
   }));
 
-const buildPlannedSlate = async () => {
+const buildPlannedSlate = async (planningMode = PLANNING_MODE.STRICT) => {
   // Build full 10-race slate up front for the full game.
   const [allCourses, allRaceConditions, snails] = await Promise.all([
     Course.find({}).lean(),
@@ -446,6 +455,7 @@ const buildPlannedSlate = async () => {
     if (matchingConditions.length) raceConditions = matchingConditions;
   }
 
+  const plannerConfig = getPlannerConfigForMode(RACE_PLANNER_CONFIG, planningMode);
   const plannerResult = buildSlate(
     {
       courses,
@@ -453,12 +463,28 @@ const buildPlannedSlate = async () => {
       snails,
     },
     {
-      config: RACE_PLANNER_CONFIG,
+      config: plannerConfig,
     }
   );
 
   return plannerResult;
 };
+
+const startGamePlanner = ({ planningMode = PLANNING_MODE.STRICT } = {}) =>
+  createUniqueGameFromPlannerSafe({
+    planningVersion: RACE_PLANNER_CONFIG.planningVersion,
+    outcomeConfig: RACE_PLANNER_CONFIG.outcome,
+    maxSignatureCollisionRetries: RACE_PLANNER_CONFIG.generation.maxSlateSignatureCollisionRetries,
+    buildSlate: () => buildPlannedSlate(planningMode),
+    buildGameDoc: ({ races }) => ({
+      status: "active",
+      currentRaceNumber: 1,
+      totalRaces: TOTAL_RACES,
+      currentStage: "betting",
+      races,
+      planningMode,
+    }),
+  });
 
 const ensureCurrentRace = async (game) => {
   const currentRace = getCurrentRace(game);
@@ -474,6 +500,8 @@ module.exports.index = async (req, res) => {
   const continuePath = game
     ? getStagePath(game.currentStage)
     : "/betting";
+  const plannerFlash = consumePlannerFlash(req, res, RACE_PLANNER_CONFIG.override);
+  const relaxedOverrideToken = readRelaxedOverrideToken(req, RACE_PLANNER_CONFIG.override);
 
   res.render("home", {
     title: "Snail Race",
@@ -481,28 +509,19 @@ module.exports.index = async (req, res) => {
     hasActiveGame,
     continuePath,
     currentRaceNumber: hasActiveGame ? game.currentRaceNumber : null,
+    plannerFlash,
+    relaxedOverrideToken,
   });
 };
 
-module.exports.startGame = async (req, res) => {
-  // Single shared host game: atomically reserve a unique slate signature and
-  // replace any previous game in one transaction.
-  await createUniqueGameFromPlanner({
-    planningVersion: RACE_PLANNER_CONFIG.planningVersion,
-    outcomeConfig: RACE_PLANNER_CONFIG.outcome,
-    maxSignatureCollisionRetries: RACE_PLANNER_CONFIG.generation.maxSlateSignatureCollisionRetries,
-    buildSlate: buildPlannedSlate,
-    buildGameDoc: ({ races }) => ({
-      status: "active",
-      currentRaceNumber: 1,
-      totalRaces: TOTAL_RACES,
-      currentStage: "betting",
-      races,
-    }),
-  });
-
-  res.redirect("/betting");
-};
+module.exports.startGame = createStartGameHandler({
+  startGamePlanner,
+  readRelaxedOverrideToken: (req) => readRelaxedOverrideToken(req, RACE_PLANNER_CONFIG.override),
+  clearRelaxedOverrideToken: (res) => clearRelaxedOverrideToken(res, RACE_PLANNER_CONFIG.override),
+  issuePlannerFailureFlash: (res, payload) =>
+    issuePlannerFailureFlash(res, payload, RACE_PLANNER_CONFIG.override),
+  logger: console,
+});
 
 module.exports.betting = async (req, res) => {
   // Betting page is only valid during betting stage.

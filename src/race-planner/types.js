@@ -74,12 +74,20 @@ const PLANNING_VERSION = "phase-06-race-slate-planner/v1";
  */
 
 /**
+ * @typedef {Object} PlannerOverrideConfig
+ * @property {string} plannerFlashCookieName
+ * @property {string} relaxedOverrideTokenCookieName
+ * @property {number} relaxedOverrideTokenTtlMs
+ */
+
+/**
  * @typedef {Object} PlannerConfig
  * @property {string} planningVersion
  * @property {PlannerOutcomeConfig} outcome
  * @property {PlannerConstraintConfig} constraints
  * @property {PlannerDiversityConfig} diversity
  * @property {PlannerGenerationConfig} generation
+ * @property {PlannerOverrideConfig} override
  */
 
 /**

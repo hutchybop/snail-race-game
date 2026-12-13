@@ -1,0 +1,72 @@
+const { PLANNING_MODE } = require("../types");
+const { RaceSlatePlanningError, toRaceSlatePlanningError } = require("../planner/race-slate-planning-error");
+
+const createStartGameHandler = ({
+  startGamePlanner,
+  readRelaxedOverrideToken,
+  clearRelaxedOverrideToken,
+  issuePlannerFailureFlash,
+  logger = console,
+}) => async (req, res, next) => {
+  const requestedMode =
+    req?.body?.planningMode === PLANNING_MODE.RELAXED_OVERRIDE
+      ? PLANNING_MODE.RELAXED_OVERRIDE
+      : PLANNING_MODE.STRICT;
+
+  if (requestedMode === PLANNING_MODE.RELAXED_OVERRIDE) {
+    const providedToken = String(req?.body?.overrideToken || "").trim();
+    const expectedToken = String(readRelaxedOverrideToken(req) || "").trim();
+    if (!providedToken || !expectedToken || providedToken !== expectedToken) {
+      issuePlannerFailureFlash(res, {
+        allowRelaxedOverride: false,
+        planningFailureCode: "RACE_SLATE_OVERRIDE_TOKEN_INVALID",
+      });
+      return res.redirect(400, "/");
+    }
+    clearRelaxedOverrideToken(res);
+  }
+
+  try {
+    const result = await startGamePlanner({ planningMode: requestedMode });
+
+    if (result?.collisions > 0) {
+      logger.warn("[race-planner] unique signature collisions recovered", {
+        collisions: result.collisions,
+        planningMode: requestedMode,
+      });
+    }
+    if (requestedMode === PLANNING_MODE.RELAXED_OVERRIDE) {
+      logger.warn("[race-planner] game started via relaxed override", {
+        planningMode: PLANNING_MODE.RELAXED_OVERRIDE,
+        slateSignature: result?.signature,
+      });
+    }
+
+    return res.redirect("/betting");
+  } catch (error) {
+    const normalizedError =
+      error instanceof RaceSlatePlanningError
+        ? error
+        : toRaceSlatePlanningError(error, {
+            message: "Failed to start game via race-slate planner.",
+          });
+
+    issuePlannerFailureFlash(res, {
+      allowRelaxedOverride: requestedMode === PLANNING_MODE.STRICT,
+      planningFailureCode: normalizedError.code,
+    });
+
+    logger.error("[race-planner] start-game planning failed", {
+      code: normalizedError.code,
+      details: normalizedError.details,
+      planningMode: requestedMode,
+      configSnapshot: normalizedError.details?.configSnapshot || null,
+    });
+
+    return res.redirect(503, "/");
+  }
+};
+
+module.exports = {
+  createStartGameHandler,
+};

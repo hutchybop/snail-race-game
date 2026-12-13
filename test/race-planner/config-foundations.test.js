@@ -5,6 +5,7 @@ const { OUTCOME_TUNING } = require("../../config/race-outcome-tuning");
 const { RACE_PLANNER_CONSTRAINTS } = require("../../config/race-planner-constraints");
 const { RACE_PLANNER_DIVERSITY } = require("../../config/race-planner-diversity");
 const { RACE_PLANNER_GENERATION } = require("../../config/race-planner-generation");
+const { RACE_PLANNER_OVERRIDE } = require("../../config/race-planner-override");
 const {
   RACE_CLASSIFICATION,
   PLANNING_MODE,
@@ -43,6 +44,7 @@ test("planner aggregator exposes centralized config and version marker", () => {
   assert.equal(RACE_PLANNER_CONFIG.constraints.lowOddsHardMax, 2);
   assert.equal(RACE_PLANNER_CONFIG.diversity.maxAppearancesPerSnail, 4);
   assert.equal(RACE_PLANNER_CONFIG.generation.racesPerSlate, 10);
+  assert.equal(RACE_PLANNER_CONFIG.override.relaxedOverrideTokenTtlMs, 10 * 60 * 1000);
 
   assert.ok(RACE_PLANNER_BASELINE_PROFILES.balanced);
   assert.ok(RACE_PLANNER_BASELINE_PROFILES.strict);
@@ -71,4 +73,10 @@ test("generation config includes required relaxation order shape", () => {
     "allowZeroDominantRaces",
     "allowZeroLowOddsRaces",
   ]);
+});
+
+test("override config exposes one-time relaxed mode controls", () => {
+  assert.equal(RACE_PLANNER_OVERRIDE.plannerFlashCookieName, "planner_flash");
+  assert.equal(RACE_PLANNER_OVERRIDE.relaxedOverrideTokenCookieName, "planner_override_token");
+  assert.equal(RACE_PLANNER_OVERRIDE.relaxedOverrideTokenTtlMs, 10 * 60 * 1000);
 });

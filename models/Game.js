@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { Schema } = mongoose;
+const { PLANNING_MODE } = require("../src/race-planner/types");
 
 const GameSchema = new Schema(
   {
@@ -52,6 +53,13 @@ const GameSchema = new Schema(
     slateMetrics: {
       type: Schema.Types.Mixed,
       default: null,
+    },
+    // Strict by default; relaxed-override only when host explicitly chooses it.
+    planningMode: {
+      type: String,
+      enum: [PLANNING_MODE.STRICT, PLANNING_MODE.RELAXED_OVERRIDE],
+      default: PLANNING_MODE.STRICT,
+      required: true,
     },
   },
   { timestamps: true }

@@ -1,5 +1,9 @@
 const { buildSlateAttempt } = require("./build-slate-attempt");
-const { applyRelaxationPolicy, getRelaxationSteps } = require("../constraints/relaxation-policy");
+const {
+  applyRelaxationPolicy,
+  getRelaxationSteps,
+} = require("../constraints/relaxation-policy");
+const { RaceSlatePlanningError } = require("./race-slate-planning-error");
 
 const summarizeViolations = (violations = []) =>
   violations.reduce((acc, violation) => {
@@ -74,13 +78,28 @@ const buildSlate = (
   }
 
   if (!bestValidAttempt) {
-    const error = new Error("Unable to build a hard-valid race slate within configured attempt budget.");
-    error.code = "RACE_SLATE_BUILD_FAILED";
-    error.details = {
-      attemptsRan,
-      hardInvalidViolationCounts,
-    };
-    throw error;
+    const topViolationSummaries = Object.entries(hardInvalidViolationCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([code, count]) => ({ code, count }));
+
+    throw new RaceSlatePlanningError(
+      "Unable to build a hard-valid race slate within configured attempt budget.",
+      {
+        code: "RACE_SLATE_BUILD_FAILED",
+        details: {
+          attemptsRan,
+          hardInvalidViolationCounts,
+          topViolationSummaries,
+          configSnapshot: {
+            constraints: { ...config.constraints },
+            diversity: { ...config.diversity },
+            generation: { ...config.generation },
+            outcome: { ...config.outcome },
+          },
+        },
+      }
+    );
   }
 
   return {

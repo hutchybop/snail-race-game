@@ -2,6 +2,10 @@ const mongoose = require("mongoose");
 const { Game } = require("../../../models/Game");
 const { UsedSlate } = require("../../../models/UsedSlate");
 const { computeSlateSignature } = require("./compute-slate-signature");
+const {
+  RaceSlatePlanningError,
+  toRaceSlatePlanningError,
+} = require("../planner/race-slate-planning-error");
 
 const DUPLICATE_KEY_ERROR_CODE = 11000;
 
@@ -119,15 +123,16 @@ const createUniqueGameFromPlanner = async (
       if (!isDuplicateSlateSignatureError(error)) throw error;
       collisions += 1;
       if (collisions > maxSignatureCollisionRetries) {
-        const retryError = new Error(
-          "Unable to reserve a unique slate signature within collision retry budget."
+        throw new RaceSlatePlanningError(
+          "Unable to reserve a unique slate signature within collision retry budget.",
+          {
+            code: "RACE_SLATE_SIGNATURE_COLLISION_RETRY_EXHAUSTED",
+            details: {
+              collisions,
+              maxSignatureCollisionRetries,
+            },
+          }
         );
-        retryError.code = "RACE_SLATE_SIGNATURE_COLLISION_RETRY_EXHAUSTED";
-        retryError.details = {
-          collisions,
-          maxSignatureCollisionRetries,
-        };
-        throw retryError;
       }
     }
   }
@@ -135,8 +140,21 @@ const createUniqueGameFromPlanner = async (
   throw new Error("Unexpected planner uniqueness retry loop termination.");
 };
 
+const createUniqueGameFromPlannerSafe = async (args, deps) => {
+  try {
+    return await createUniqueGameFromPlanner(args, deps);
+  } catch (error) {
+    throw toRaceSlatePlanningError(error, {
+      message: "Failed while creating game with unique race-slate signature.",
+      code: error?.code || "RACE_SLATE_PERSISTENCE_FAILED",
+      details: error?.details,
+    });
+  }
+};
+
 module.exports = {
   createUniqueGameFromPlanner,
+  createUniqueGameFromPlannerSafe,
   reserveSlateAndReplaceGameAtomic,
   isDuplicateSlateSignatureError,
 };
