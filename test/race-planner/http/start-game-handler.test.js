@@ -18,6 +18,7 @@ const createMockRes = () => {
 
 test("strict planning failure returns explicit 503 redirect with override-enabled flash", async () => {
   const flashCalls = [];
+  const failureRedirects = [];
   const handler = createStartGameHandler({
     startGamePlanner: async () => {
       throw new RaceSlatePlanningError("no valid slate", {
@@ -27,6 +28,7 @@ test("strict planning failure returns explicit 503 redirect with override-enable
     readRelaxedOverrideToken: () => null,
     clearRelaxedOverrideToken: () => {},
     issuePlannerFailureFlash: (_res, payload) => flashCalls.push(payload),
+    sendFailureRedirect: (_res, payload) => failureRedirects.push(payload),
     logger: {
       error: () => {},
       warn: () => {},
@@ -37,18 +39,20 @@ test("strict planning failure returns explicit 503 redirect with override-enable
   const res = createMockRes();
   await handler(req, res, () => {});
 
-  assert.deepEqual(res.redirects[0], [503, "/"]);
+  assert.deepEqual(failureRedirects[0], { statusCode: 503, path: "/" });
   assert.equal(flashCalls[0].allowRelaxedOverride, true);
   assert.equal(flashCalls[0].planningFailureCode, "RACE_SLATE_BUILD_FAILED");
 });
 
 test("invalid relaxed override token returns explicit 400 redirect", async () => {
   const flashCalls = [];
+  const failureRedirects = [];
   const handler = createStartGameHandler({
     startGamePlanner: async () => ({ collisions: 0 }),
     readRelaxedOverrideToken: () => "expected-token",
     clearRelaxedOverrideToken: () => {},
     issuePlannerFailureFlash: (_res, payload) => flashCalls.push(payload),
+    sendFailureRedirect: (_res, payload) => failureRedirects.push(payload),
     logger: {
       error: () => {},
       warn: () => {},
@@ -64,7 +68,7 @@ test("invalid relaxed override token returns explicit 400 redirect", async () =>
   const res = createMockRes();
   await handler(req, res, () => {});
 
-  assert.deepEqual(res.redirects[0], [400, "/"]);
+  assert.deepEqual(failureRedirects[0], { statusCode: 400, path: "/" });
   assert.equal(flashCalls[0].allowRelaxedOverride, false);
   assert.equal(flashCalls[0].planningFailureCode, "RACE_SLATE_OVERRIDE_TOKEN_INVALID");
 });

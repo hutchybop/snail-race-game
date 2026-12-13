@@ -1,11 +1,13 @@
 const { PLANNING_MODE } = require("../types");
 const { RaceSlatePlanningError, toRaceSlatePlanningError } = require("../planner/race-slate-planning-error");
+const { sendStatusRedirect } = require("./status-redirect");
 
 const createStartGameHandler = ({
   startGamePlanner,
   readRelaxedOverrideToken,
   clearRelaxedOverrideToken,
   issuePlannerFailureFlash,
+  sendFailureRedirect = sendStatusRedirect,
   logger = console,
 }) => async (req, res, next) => {
   const requestedMode =
@@ -21,7 +23,7 @@ const createStartGameHandler = ({
         allowRelaxedOverride: false,
         planningFailureCode: "RACE_SLATE_OVERRIDE_TOKEN_INVALID",
       });
-      return res.redirect(400, "/");
+      return sendFailureRedirect(res, { statusCode: 400, path: "/" });
     }
     clearRelaxedOverrideToken(res);
   }
@@ -63,7 +65,7 @@ const createStartGameHandler = ({
       configSnapshot: normalizedError.details?.configSnapshot || null,
     });
 
-    return res.redirect(503, "/");
+    return sendFailureRedirect(res, { statusCode: 503, path: "/" });
   }
 };
 
