@@ -16,9 +16,9 @@ const {
   RACE_PLANNER_BASELINE_PROFILES,
 } = require("../../src/race-planner/config");
 
-test("phase 6.1 locked baseline values are encoded", () => {
-  assert.equal(OUTCOME_TUNING.oddsTemperature, 10);
-  assert.equal(OUTCOME_TUNING.placingProbabilityGamma, 1.6);
+test("current outcome defaults and Phase 6.1 planner limits are encoded", () => {
+  assert.equal(OUTCOME_TUNING.oddsTemperature, 12);
+  assert.equal(OUTCOME_TUNING.placingProbabilityGamma, 2.0);
 
   assert.equal(RACE_PLANNER_CONSTRAINTS.lowOddsFavoriteThreshold, 2.0);
   assert.equal(RACE_PLANNER_CONSTRAINTS.dominantGapThreshold, 3.0);
@@ -39,8 +39,8 @@ test("phase 6.1 locked baseline values are encoded", () => {
 
 test("planner aggregator exposes centralized config and version marker", () => {
   assert.equal(RACE_PLANNER_CONFIG.planningVersion, PLANNING_VERSION);
-  assert.equal(RACE_PLANNER_CONFIG.outcome.oddsTemperature, 10);
-  assert.equal(RACE_PLANNER_CONFIG.outcome.placingProbabilityGamma, 1.6);
+  assert.equal(RACE_PLANNER_CONFIG.outcome.oddsTemperature, OUTCOME_TUNING.oddsTemperature);
+  assert.equal(RACE_PLANNER_CONFIG.outcome.placingProbabilityGamma, OUTCOME_TUNING.placingProbabilityGamma);
   assert.equal(RACE_PLANNER_CONFIG.constraints.lowOddsHardMax, 2);
   assert.equal(RACE_PLANNER_CONFIG.diversity.maxAppearancesPerSnail, 4);
   assert.equal(RACE_PLANNER_CONFIG.generation.racesPerSlate, 10);

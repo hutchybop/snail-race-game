@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { createStartGameHandler } = require("../../../src/race-planner/http/start-game-handler");
+const { STABLE_AUCTION_CONFIG } = require("../../../config/stable-auction");
 const { PLANNING_MODE } = require("../../../src/race-planner/types");
 const { RaceSlatePlanningError } = require("../../../src/race-planner/planner/race-slate-planning-error");
 
@@ -36,13 +37,14 @@ test("strict planning failure returns explicit 503 redirect with override-enable
     },
   });
 
-  const req = { body: {} };
+  const req = { body: { auctionFrequency: "high" } };
   const res = createMockRes();
   await handler(req, res, () => {});
 
   assert.deepEqual(failureRedirects[0], { statusCode: 503, path: "/" });
   assert.equal(flashCalls[0].allowRelaxedOverride, true);
   assert.equal(flashCalls[0].planningFailureCode, "RACE_SLATE_BUILD_FAILED");
+  assert.equal(flashCalls[0].auctionFrequency, "high");
 });
 
 test("invalid relaxed override token returns explicit 400 redirect", async () => {
@@ -78,12 +80,13 @@ test("invalid relaxed override token returns explicit 400 redirect", async () =>
 test("explicit relaxed override success is marked and redirected to betting", async () => {
   let cleared = false;
   let receivedMode = null;
+  let receivedFrequency = null;
   const warns = [];
-  const infos = [];
 
   const handler = createStartGameHandler({
-    startGamePlanner: async ({ planningMode }) => {
+    startGamePlanner: async ({ planningMode, auctionFrequency }) => {
       receivedMode = planningMode;
+      receivedFrequency = auctionFrequency;
       return {
         collisions: 1,
         signature: "sig-1",
@@ -97,7 +100,6 @@ test("explicit relaxed override success is marked and redirected to betting", as
     logger: {
       error: () => {},
       warn: (message, payload) => warns.push({ message, payload }),
-      info: (message, payload) => infos.push({ message, payload }),
     },
   });
 
@@ -105,6 +107,7 @@ test("explicit relaxed override success is marked and redirected to betting", as
     body: {
       planningMode: PLANNING_MODE.RELAXED_OVERRIDE,
       overrideToken: "token-123",
+      auctionFrequency: "high",
     },
   };
   const res = createMockRes();
@@ -112,22 +115,19 @@ test("explicit relaxed override success is marked and redirected to betting", as
 
   assert.equal(cleared, true);
   assert.equal(receivedMode, PLANNING_MODE.RELAXED_OVERRIDE);
+  assert.equal(receivedFrequency, "high");
   assert.deepEqual(res.redirects[0], ["/betting"]);
   assert.equal(
     warns.some((entry) => entry.message.includes("relaxed override")),
     true
   );
-  assert.equal(
-    infos.some((entry) => entry.message.includes("planned slate metrics")),
-    true
-  );
 });
 
-test("override mode is never activated silently without explicit request", async () => {
-  let receivedMode = null;
+test("starts in strict mode with the default auction frequency when no options are sent", async () => {
+  let receivedOptions = null;
   const handler = createStartGameHandler({
-    startGamePlanner: async ({ planningMode }) => {
-      receivedMode = planningMode;
+    startGamePlanner: async (options) => {
+      receivedOptions = options;
       return { collisions: 0 };
     },
     readRelaxedOverrideToken: () => null,
@@ -144,43 +144,32 @@ test("override mode is never activated silently without explicit request", async
   const res = createMockRes();
   await handler(req, res, () => {});
 
-  assert.equal(receivedMode, PLANNING_MODE.STRICT);
+  assert.deepEqual(receivedOptions, {
+    planningMode: PLANNING_MODE.STRICT,
+    auctionFrequency: STABLE_AUCTION_CONFIG.defaultFrequency,
+  });
   assert.deepEqual(res.redirects[0], ["/betting"]);
 });
 
-test("success logging includes telemetry summary fields when planner provides slate metrics", async () => {
-  const infos = [];
+test("a successful strict start does not log the planned slate metrics", async () => {
+  const messages = [];
+  const recordLog = (message) => messages.push(message);
   const handler = createStartGameHandler({
     startGamePlanner: async () => ({
       collisions: 0,
       signature: "sig-telemetry",
       plannerResult: {
-        slateMetrics: {
-          raceCount: 10,
-          fairness: {
-            dominantCount: 1,
-            lowOddsTotalCount: 2,
-          },
-          courseDistribution: {
-            uniqueBaseCourseCount: 6,
-            maxRacesOnSingleBaseCourse: 3,
-            immediateCourseRepeats: 1,
-          },
-          snailDiversity: {
-            uniqueSnailsPerGame: 20,
-            maxAppearancesPerSnail: 4,
-            repetitionConcentration: 0.04,
-          },
-        },
+        slateMetrics: { raceCount: 10 },
       },
     }),
     readRelaxedOverrideToken: () => null,
     clearRelaxedOverrideToken: () => {},
     issuePlannerFailureFlash: () => {},
     logger: {
-      error: () => {},
-      warn: () => {},
-      info: (message, payload) => infos.push({ message, payload }),
+      error: recordLog,
+      warn: recordLog,
+      info: recordLog,
+      log: recordLog,
     },
   });
 
@@ -188,18 +177,6 @@ test("success logging includes telemetry summary fields when planner provides sl
   const res = createMockRes();
   await handler(req, res, () => {});
 
-  assert.equal(infos.length, 1);
-  assert.equal(infos[0].payload.planningMode, PLANNING_MODE.STRICT);
-  assert.equal(infos[0].payload.slateSignature, "sig-telemetry");
-  assert.deepEqual(infos[0].payload.plannerSummary, {
-    raceCount: 10,
-    dominantCount: 1,
-    lowOddsTotalCount: 2,
-    uniqueBaseCourseCount: 6,
-    maxRacesOnSingleBaseCourse: 3,
-    uniqueSnailsPerGame: 20,
-    maxAppearancesPerSnail: 4,
-    immediateCourseRepeats: 1,
-    repetitionConcentration: 0.04,
-  });
+  assert.deepEqual(res.redirects[0], ["/betting"]);
+  assert.deepEqual(messages, []);
 });

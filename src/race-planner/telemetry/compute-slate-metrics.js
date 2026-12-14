@@ -99,32 +99,6 @@ const computeSlateMetrics = (
   };
 };
 
-const summarizeSlateMetricsForLog = (slateMetrics = null) => {
-  if (!slateMetrics) return null;
-  if (slateMetrics.fairness && slateMetrics.courseDistribution && slateMetrics.snailDiversity) {
-    return {
-      raceCount: slateMetrics.raceCount,
-      dominantCount: slateMetrics.fairness.dominantCount,
-      lowOddsTotalCount: slateMetrics.fairness.lowOddsTotalCount,
-      uniqueBaseCourseCount: slateMetrics.courseDistribution.uniqueBaseCourseCount,
-      maxRacesOnSingleBaseCourse: slateMetrics.courseDistribution.maxRacesOnSingleBaseCourse,
-      uniqueSnailsPerGame: slateMetrics.snailDiversity.uniqueSnailsPerGame,
-      maxAppearancesPerSnail: slateMetrics.snailDiversity.maxAppearancesPerSnail,
-      immediateCourseRepeats: slateMetrics.courseDistribution.immediateCourseRepeats,
-      repetitionConcentration: slateMetrics.snailDiversity.repetitionConcentration,
-    };
-  }
-
-  return {
-    dominantCount: slateMetrics.dominantCount,
-    lowOddsTotalCount: slateMetrics.lowOddsTotalCount,
-    uniqueBaseCourseCount: slateMetrics.uniqueBaseCourseCount,
-    uniqueSnailsPerGame: slateMetrics.uniqueSnailsPerGame,
-    maxAppearancesPerSnail: slateMetrics.maxAppearancesPerSnail,
-  };
-};
-
 module.exports = {
   computeSlateMetrics,
-  summarizeSlateMetricsForLog,
 };

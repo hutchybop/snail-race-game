@@ -3,12 +3,14 @@ const { RaceCondition } = require("../models/RaceCondition");
 const { Snail } = require("../models/Snail");
 const { Game } = require("../models/Game");
 const { OUTCOME_TUNING } = require("../config/race-outcome-tuning");
+const { STABLE_AUCTION_CONFIG, resolveStableAuctionFrequency } = require("../config/stable-auction");
 const { calculateSuitability } = require("../src/race-planner/scoring/suitability");
 const { calculateWinProbabilities } = require("../src/race-planner/scoring/probabilities");
 const { toDecimalOdds } = require("../src/race-planner/scoring/odds");
 const { RACE_PLANNER_CONFIG } = require("../src/race-planner/config");
 const { PLANNING_MODE } = require("../src/race-planner/types");
 const { buildSlate } = require("../src/race-planner/planner/build-slate");
+const { scheduleStableAuctions } = require("../src/race-planner/planner/schedule-stable-auctions");
 const { getPlannerConfigForMode } = require("../src/race-planner/planner/get-planner-config-for-mode");
 const { createUniqueGameFromPlannerSafe } = require("../src/race-planner/persistence/slate-history-repo");
 const { createStartGameHandler } = require("../src/race-planner/http/start-game-handler");
@@ -21,7 +23,7 @@ const {
 const { createHash } = require("node:crypto");
 
 // Game length for a full host session.
-const TOTAL_RACES = 10;
+const TOTAL_RACES = RACE_PLANNER_CONFIG.generation.racesPerSlate;
 // Stage-to-route map used for guarded redirects.
 const STAGE_PATHS = {
   betting: "/betting",
@@ -470,7 +472,7 @@ const buildPlannedSlate = async (planningMode = PLANNING_MODE.STRICT) => {
   return plannerResult;
 };
 
-const startGamePlanner = ({ planningMode = PLANNING_MODE.STRICT } = {}) =>
+const startGamePlanner = ({ planningMode, auctionFrequency }) =>
   createUniqueGameFromPlannerSafe({
     planningVersion: RACE_PLANNER_CONFIG.planningVersion,
     outcomeConfig: RACE_PLANNER_CONFIG.outcome,
@@ -481,7 +483,7 @@ const startGamePlanner = ({ planningMode = PLANNING_MODE.STRICT } = {}) =>
       currentRaceNumber: 1,
       totalRaces: TOTAL_RACES,
       currentStage: "betting",
-      races,
+      races: scheduleStableAuctions(races, STABLE_AUCTION_CONFIG.counts[auctionFrequency]),
       planningMode,
     }),
   });
@@ -511,6 +513,8 @@ module.exports.index = async (req, res) => {
     currentRaceNumber: hasActiveGame ? game.currentRaceNumber : null,
     plannerFlash,
     relaxedOverrideToken,
+    auctionCounts: STABLE_AUCTION_CONFIG.counts,
+    auctionFrequency: resolveStableAuctionFrequency(plannerFlash?.auctionFrequency),
   });
 };
 
@@ -549,7 +553,7 @@ module.exports.bettingNext = async (req, res) => {
   if (!game) return res.redirect("/");
 
   const currentRace = await ensureCurrentRace(game);
-  // Stable auction appears 60% of the time for each race.
+  // Use the auction schedule saved when the game started.
   const shouldShowAuction =
     currentRace.stableAuction &&
     currentRace.stableAuction.appears &&

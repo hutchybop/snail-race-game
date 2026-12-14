@@ -197,7 +197,7 @@ const buildRaceCandidate = (
     conditions: mapRaceConditions(selectedConditions),
     snails: snailsWithBadges.map(mapRaceSnail),
     stableAuction: {
-      appears: rng() < 0.6,
+      appears: false,
       enhancement: Math.floor(rng() * 5) + 1,
       applied: false,
       skipped: false,

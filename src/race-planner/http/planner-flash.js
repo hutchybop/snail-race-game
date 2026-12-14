@@ -81,6 +81,7 @@ const issuePlannerFailureFlash = (
   {
     allowRelaxedOverride = false,
     planningFailureCode,
+    auctionFrequency,
   },
   overrideConfig
 ) => {
@@ -89,6 +90,7 @@ const issuePlannerFailureFlash = (
     message:
       "Could not start a new game because the race-slate planner failed to build a valid slate.",
     planningFailureCode: planningFailureCode || "RACE_SLATE_PLANNING_ERROR",
+    auctionFrequency,
     allowRelaxedOverride: Boolean(allowRelaxedOverride),
     relaxedOverrideActionLabel: allowRelaxedOverride
       ? "Start anyway (relaxed planner)"

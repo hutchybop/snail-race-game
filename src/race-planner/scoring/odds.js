@@ -6,8 +6,8 @@ const MIN_DECIMAL_ODDS = 1.5;
 
 const toDecimalOdds = (winProbability) => {
   const decimalOdds = 1 / (winProbability * (1 + BOOKMAKER_MARGIN));
-  const oddsToNearestHalf = Math.round(decimalOdds * 2) / 2;
-  return Math.max(MIN_DECIMAL_ODDS, oddsToNearestHalf);
+  const roundedOdds = Math.round(decimalOdds * 100) / 100;
+  return Math.max(MIN_DECIMAL_ODDS, roundedOdds);
 };
 
 const assignDecimalOdds = (snails) =>

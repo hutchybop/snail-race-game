@@ -11,11 +11,12 @@ const THRESHOLDS = {
 
 test("classifies dominant race when favorite is low-odds and gap threshold is met", () => {
   const result = classifyRaceByOdds(
-    [{ odds: 2.0 }, { odds: 5.0 }, { odds: 8.0 }],
+    [{ odds: 1.60 }, { odds: 4.60 }, { odds: 8.0 }],
     THRESHOLDS
   );
 
   assert.equal(result.classification, RACE_CLASSIFICATION.DOMINANT);
+  assert.equal(result.gapToSecondFavorite, 3);
   assert.equal(result.isLowOddsFavoriteRace, true);
   assert.equal(result.isDominantRace, true);
 });

@@ -1,7 +1,7 @@
+const { resolveStableAuctionFrequency } = require("../../../config/stable-auction");
 const { PLANNING_MODE } = require("../types");
 const { RaceSlatePlanningError, toRaceSlatePlanningError } = require("../planner/race-slate-planning-error");
 const { sendStatusRedirect } = require("./status-redirect");
-const { summarizeSlateMetricsForLog } = require("../telemetry/compute-slate-metrics");
 
 const createStartGameHandler = ({
   startGamePlanner,
@@ -11,13 +11,7 @@ const createStartGameHandler = ({
   sendFailureRedirect = sendStatusRedirect,
   logger = console,
 }) => async (req, res, next) => {
-  const logInfo =
-    typeof logger.info === "function"
-      ? logger.info.bind(logger)
-      : typeof logger.log === "function"
-        ? logger.log.bind(logger)
-        : () => {};
-
+  const auctionFrequency = resolveStableAuctionFrequency(req?.body?.auctionFrequency);
   const requestedMode =
     req?.body?.planningMode === PLANNING_MODE.RELAXED_OVERRIDE
       ? PLANNING_MODE.RELAXED_OVERRIDE
@@ -30,6 +24,7 @@ const createStartGameHandler = ({
       issuePlannerFailureFlash(res, {
         allowRelaxedOverride: false,
         planningFailureCode: "RACE_SLATE_OVERRIDE_TOKEN_INVALID",
+        auctionFrequency,
       });
       return sendFailureRedirect(res, { statusCode: 400, path: "/" });
     }
@@ -37,20 +32,7 @@ const createStartGameHandler = ({
   }
 
   try {
-    const result = await startGamePlanner({ planningMode: requestedMode });
-    const slateMetrics =
-      result?.plannerResult?.slateMetrics ??
-      result?.plannerResult?.hardCheck?.metrics ??
-      result?.game?.slateMetrics ??
-      null;
-    const plannerSummary = summarizeSlateMetricsForLog(slateMetrics);
-
-    logInfo("[race-planner] game started with planned slate metrics", {
-      planningMode: requestedMode,
-      slateSignature: result?.signature ?? result?.game?.slateSignature ?? null,
-      plannerSummary,
-    });
-
+    const result = await startGamePlanner({ planningMode: requestedMode, auctionFrequency });
     if (result?.collisions > 0) {
       logger.warn("[race-planner] unique signature collisions recovered", {
         collisions: result.collisions,
@@ -76,6 +58,7 @@ const createStartGameHandler = ({
     issuePlannerFailureFlash(res, {
       allowRelaxedOverride: requestedMode === PLANNING_MODE.STRICT,
       planningFailureCode: normalizedError.code,
+      auctionFrequency,
     });
 
     logger.error("[race-planner] start-game planning failed", {

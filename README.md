@@ -107,6 +107,7 @@ is checked into the repository so the app has a client bundle at startup.
 - Bulk outcome simulation via live app routes:
   - `node utils/snail-odds-place.js <number_of_races>`
   - Appends logs to `utils/snail-odds-place.log`
+  - Starts new games on the target app, replacing its shared game.
 
 ## Project documentation
 

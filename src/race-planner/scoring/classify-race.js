@@ -8,7 +8,9 @@ const getRaceFavoriteOddsSummary = (snails) => {
   const favoriteOdds = sortedUniqueOdds[0];
   const secondFavoriteOdds = sortedUniqueOdds[1];
   const gapToSecondFavorite =
-    typeof secondFavoriteOdds === "number" ? secondFavoriteOdds - favoriteOdds : 0;
+    typeof secondFavoriteOdds === "number"
+      ? Math.round((secondFavoriteOdds - favoriteOdds) * 100) / 100
+      : 0;
   const favoriteCount = snails.filter((snail) => snail.odds === favoriteOdds).length;
 
   return {

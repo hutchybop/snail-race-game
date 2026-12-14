@@ -10,6 +10,10 @@ test("regression: locked config + seeded RNG keeps expected planner metric outco
   const rng = makeSeededRng(2026);
   const config = {
     ...RACE_PLANNER_CONFIG,
+    outcome: {
+      oddsTemperature: 10,
+      placingProbabilityGamma: 1.6,
+    },
     generation: {
       ...RACE_PLANNER_CONFIG.generation,
       maxStrictAttempts: 40,
@@ -19,6 +23,7 @@ test("regression: locked config + seeded RNG keeps expected planner metric outco
   const result = buildSlate(catalog, { config, rng });
   const { slateMetrics } = result;
 
+  assert.equal(result.hardCheck.ok, true);
   assert.equal(slateMetrics.fairness.lowOddsTotalCount, 2);
   assert.equal(slateMetrics.fairness.dominantCount, 1);
   assert.equal(slateMetrics.courseDistribution.uniqueBaseCourseCount, 6);

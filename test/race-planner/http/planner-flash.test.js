@@ -41,6 +41,7 @@ test("planner failure flash sets one-time override token when allowed", () => {
     {
       allowRelaxedOverride: true,
       planningFailureCode: "RACE_SLATE_BUILD_FAILED",
+      auctionFrequency: "high",
     },
     RACE_PLANNER_OVERRIDE
   );
@@ -66,6 +67,7 @@ test("planner failure flash sets one-time override token when allowed", () => {
 
   assert.equal(flash.allowRelaxedOverride, true);
   assert.equal(flash.planningFailureCode, "RACE_SLATE_BUILD_FAILED");
+  assert.equal(flash.auctionFrequency, "high");
   assert.equal(typeof token, "string");
   assert.equal(token.length > 0, true);
 });

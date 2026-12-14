@@ -14,6 +14,11 @@
  * - "active value" should match the number currently set.
  */
 
+// To change how strongly suitability affects the odds, adjust oddsTemperature.
+// Lower it to widen the gap between favorites and outsiders; raise it to bring their odds closer together.
+// placingProbabilityGamma controls how strongly the win probabilities influence finishing positions
+// and does not change the quoted odds.
+
 const OUTCOME_TUNING = {
   /**
    * Controls spread in win probabilities from suitability.
@@ -22,9 +27,9 @@ const OUTCOME_TUNING = {
    * medium: 15
    * high chaos: 20
    * baseline: 12
-   * active value: 10
+   * active value: 12
    */
-  oddsTemperature: 10,
+  oddsTemperature: 12,
 
   /**
    * Re-weighting strength for placement draws: weight = winProbability ^ gamma.
@@ -34,9 +39,9 @@ const OUTCOME_TUNING = {
    * medium: 1.3
    * high chaos: 1.1
    * baseline: 1.8
-   * active value: 1.6
+   * active value: 2.0
    */
-  placingProbabilityGamma: 1.6,
+  placingProbabilityGamma: 2.0,
 
   /**
    * Minimum finish-time gap (ms) between adjacent placings in animation payload.
@@ -58,9 +63,9 @@ const OUTCOME_TUNING = {
    * medium: 0.18
    * high chaos: 0.12
    * baseline: 0.22
-   * active value: 0.15
+   * active value: 0.12
    */
-  finishWindowRatio: 0.13,
+  finishWindowRatio: 0.12,
 };
 
 module.exports = {

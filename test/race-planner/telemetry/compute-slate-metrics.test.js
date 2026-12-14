@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { computeSlateMetrics, summarizeSlateMetricsForLog } = require("../../../src/race-planner/telemetry/compute-slate-metrics");
+const { computeSlateMetrics } = require("../../../src/race-planner/telemetry/compute-slate-metrics");
 const { RACE_PLANNER_CONFIG } = require("../../../src/race-planner/config");
 const { PLANNING_MODE } = require("../../../src/race-planner/types");
 const { buildValidSlateFixture } = require("../helpers/slate-fixture");
@@ -35,36 +35,4 @@ test("computeSlateMetrics reports fairness, course distribution, and snail diver
   assert.equal(metrics.snailDiversity.uniqueSnailsPerGame, 20);
   assert.equal(metrics.snailDiversity.maxAppearancesPerSnail, 4);
   assert.deepEqual(metrics.snailDiversity.appearanceHistogram, { 4: 20 });
-});
-
-test("summarizeSlateMetricsForLog returns compact planner summary payload", () => {
-  const summary = summarizeSlateMetricsForLog({
-    raceCount: 10,
-    fairness: {
-      dominantCount: 1,
-      lowOddsTotalCount: 2,
-    },
-    courseDistribution: {
-      uniqueBaseCourseCount: 6,
-      maxRacesOnSingleBaseCourse: 3,
-      immediateCourseRepeats: 1,
-    },
-    snailDiversity: {
-      uniqueSnailsPerGame: 20,
-      maxAppearancesPerSnail: 4,
-      repetitionConcentration: 0.04,
-    },
-  });
-
-  assert.deepEqual(summary, {
-    raceCount: 10,
-    dominantCount: 1,
-    lowOddsTotalCount: 2,
-    uniqueBaseCourseCount: 6,
-    maxRacesOnSingleBaseCourse: 3,
-    uniqueSnailsPerGame: 20,
-    maxAppearancesPerSnail: 4,
-    immediateCourseRepeats: 1,
-    repetitionConcentration: 0.04,
-  });
 });
