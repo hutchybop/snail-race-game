@@ -52,7 +52,7 @@ const {
 const DISTANCE_DURATION_MS = {
   Short: 20_000,
   Medium: 30_000,
-  Long: 40_000,
+  Long: 50_000,
 };
 
 // Single shared host game document (always one in this app design).
