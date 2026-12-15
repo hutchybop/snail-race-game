@@ -587,10 +587,10 @@ export class RaceScene extends Phaser.Scene {
     const currentRotation = winnerEntry.sprite.rotation || 0;
     let normalizedDeltaToFinal = Phaser.Math.Angle.Wrap(WINNER_FINAL_ROTATION_RAD - currentRotation);
     if (normalizedDeltaToFinal < 0) {
-      normalizedDeltaToFinal += Phaser.Math.PI2;
+      normalizedDeltaToFinal += Phaser.Math.TAU;
     }
     const winnerSpinTarget =
-      currentRotation + Phaser.Math.PI2 * WINNER_SPIN_TURNS + normalizedDeltaToFinal;
+      currentRotation + Phaser.Math.TAU * WINNER_SPIN_TURNS + normalizedDeltaToFinal;
     const winnerLandingY = height * 0.5;
     this.trackFinishTween(
       this.tweens.add({

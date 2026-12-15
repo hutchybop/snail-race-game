@@ -1,0 +1,375 @@
+{
+  "schemaVersion": "1.1.0",
+  "raceNumber": 1,
+  "raceSeed": "ece6d80269543568",
+  "durationMs": 50000,
+  "course": {
+    "name": "Swamp Hollow Bog",
+    "labels": {
+      "groundType": "Muddy",
+      "distance": "Long",
+      "bends": "Straight"
+    },
+    "raw": {
+      "groundType": 10,
+      "distance": 9,
+      "bends": 4
+    },
+    "assets": {
+      "trackThemeKey": "course-swamp-hollow-bog",
+      "groundTextureKey": "ground-muddy"
+    }
+  },
+  "conditions": {
+    "labels": {
+      "obstacle": "Uneven",
+      "weather": "Windy"
+    },
+    "raw": {
+      "obstacle": 5,
+      "weather": 9
+    },
+    "assets": {
+      "weatherEffectKey": "weather-windy",
+      "obstacleSetKey": "obstacle-uneven"
+    }
+  },
+  "snails": [
+    {
+      "id": "snail-14",
+      "name": "Spiralout",
+      "raceNumber": 14,
+      "stats": {
+        "speed": 6,
+        "stamina": 6,
+        "accel": 7,
+        "agility": 10,
+        "temp": 3
+      },
+      "groundSuitability": {
+        "firm": 4,
+        "good": 9,
+        "soft": 10,
+        "heavy": 6,
+        "muddy": 3
+      },
+      "assets": {
+        "spriteKey": "snail-14",
+        "imagePath": "/assets/race/snails/snail-14.png"
+      }
+    },
+    {
+      "id": "snail-3",
+      "name": "Mucus Maximus",
+      "raceNumber": 3,
+      "stats": {
+        "speed": 5,
+        "stamina": 10,
+        "accel": 3,
+        "agility": 4,
+        "temp": 9
+      },
+      "groundSuitability": {
+        "firm": 1,
+        "good": 3,
+        "soft": 6,
+        "heavy": 9,
+        "muddy": 10
+      },
+      "assets": {
+        "spriteKey": "snail-03",
+        "imagePath": "/assets/race/snails/snail-03.png"
+      }
+    },
+    {
+      "id": "snail-12",
+      "name": "No Rush",
+      "raceNumber": 12,
+      "stats": {
+        "speed": 4,
+        "stamina": 10,
+        "accel": 4,
+        "agility": 7,
+        "temp": 9
+      },
+      "groundSuitability": {
+        "firm": 6,
+        "good": 10,
+        "soft": 6,
+        "heavy": 3,
+        "muddy": 2
+      },
+      "assets": {
+        "spriteKey": "snail-12",
+        "imagePath": "/assets/race/snails/snail-12.png"
+      }
+    },
+    {
+      "id": "snail-7",
+      "name": "Mach Snail",
+      "raceNumber": 7,
+      "stats": {
+        "speed": 10,
+        "stamina": 4,
+        "accel": 10,
+        "agility": 5,
+        "temp": 3
+      },
+      "groundSuitability": {
+        "firm": 10,
+        "good": 6,
+        "soft": 4,
+        "heavy": 2,
+        "muddy": 1
+      },
+      "assets": {
+        "spriteKey": "snail-07",
+        "imagePath": "/assets/race/snails/snail-07.png"
+      }
+    },
+    {
+      "id": "snail-1",
+      "name": "Turbo Escargot",
+      "raceNumber": 1,
+      "stats": {
+        "speed": 9,
+        "stamina": 5,
+        "accel": 9,
+        "agility": 6,
+        "temp": 4
+      },
+      "groundSuitability": {
+        "firm": 10,
+        "good": 6,
+        "soft": 4,
+        "heavy": 2,
+        "muddy": 1
+      },
+      "assets": {
+        "spriteKey": "snail-01",
+        "imagePath": "/assets/race/snails/snail-01.png"
+      }
+    },
+    {
+      "id": "snail-10",
+      "name": "Shell-don",
+      "raceNumber": 10,
+      "stats": {
+        "speed": 6,
+        "stamina": 8,
+        "accel": 6,
+        "agility": 9,
+        "temp": 10
+      },
+      "groundSuitability": {
+        "firm": 9,
+        "good": 10,
+        "soft": 6,
+        "heavy": 3,
+        "muddy": 2
+      },
+      "assets": {
+        "spriteKey": "snail-10",
+        "imagePath": "/assets/race/snails/snail-10.png"
+      }
+    },
+    {
+      "id": "snail-11",
+      "name": "Blinking Fast",
+      "raceNumber": 11,
+      "stats": {
+        "speed": 8,
+        "stamina": 3,
+        "accel": 9,
+        "agility": 6,
+        "temp": 2
+      },
+      "groundSuitability": {
+        "firm": 6,
+        "good": 10,
+        "soft": 6,
+        "heavy": 3,
+        "muddy": 2
+      },
+      "assets": {
+        "spriteKey": "snail-11",
+        "imagePath": "/assets/race/snails/snail-11.png"
+      }
+    },
+    {
+      "id": "snail-18",
+      "name": "Pebble Crusher",
+      "raceNumber": 18,
+      "stats": {
+        "speed": 6,
+        "stamina": 9,
+        "accel": 4,
+        "agility": 5,
+        "temp": 7
+      },
+      "groundSuitability": {
+        "firm": 2,
+        "good": 5,
+        "soft": 9,
+        "heavy": 10,
+        "muddy": 7
+      },
+      "assets": {
+        "spriteKey": "snail-18",
+        "imagePath": "/assets/race/snails/snail-18.png"
+      }
+    }
+  ],
+  "finishPlan": [
+    {
+      "snailId": "snail-12",
+      "lane": 3,
+      "finishTimeMs": 44000,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-10",
+      "lane": 6,
+      "finishTimeMs": 44858,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-3",
+      "lane": 2,
+      "finishTimeMs": 45715,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-18",
+      "lane": 8,
+      "finishTimeMs": 46572,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-11",
+      "lane": 7,
+      "finishTimeMs": 47429,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-1",
+      "lane": 5,
+      "finishTimeMs": 48286,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-14",
+      "lane": 1,
+      "finishTimeMs": 49143,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-7",
+      "lane": 4,
+      "finishTimeMs": 50000,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    }
+  ],
+  "outcome": {
+    "authoritativeSource": "server-placements",
+    "placements": [
+      {
+        "place": 1,
+        "placeLabel": "1st",
+        "snailId": "snail-12",
+        "snailName": "No Rush",
+        "snailRaceNumber": 12,
+        "displayOddsDecimal": 8.09,
+        "finishAtMs": 44000
+      },
+      {
+        "place": 2,
+        "placeLabel": "2nd",
+        "snailId": "snail-10",
+        "snailName": "Shell-don",
+        "snailRaceNumber": 10,
+        "displayOddsDecimal": 5.99,
+        "finishAtMs": 44858
+      },
+      {
+        "place": 3,
+        "placeLabel": "3rd",
+        "snailId": "snail-3",
+        "snailName": "Mucus Maximus",
+        "snailRaceNumber": 3,
+        "displayOddsDecimal": 2.83,
+        "finishAtMs": 45715
+      },
+      {
+        "place": 4,
+        "placeLabel": "4th",
+        "snailId": "snail-18",
+        "snailName": "Pebble Crusher",
+        "snailRaceNumber": 18,
+        "displayOddsDecimal": 4.79,
+        "finishAtMs": 46572
+      },
+      {
+        "place": 5,
+        "placeLabel": "5th",
+        "snailId": "snail-11",
+        "snailName": "Blinking Fast",
+        "snailRaceNumber": 11,
+        "displayOddsDecimal": 33.36,
+        "finishAtMs": 47429
+      },
+      {
+        "place": 6,
+        "placeLabel": "6th",
+        "snailId": "snail-1",
+        "snailName": "Turbo Escargot",
+        "snailRaceNumber": 1,
+        "displayOddsDecimal": 16.16,
+        "finishAtMs": 48286
+      },
+      {
+        "place": 7,
+        "placeLabel": "7th",
+        "snailId": "snail-14",
+        "snailName": "Spiralout",
+        "snailRaceNumber": 14,
+        "displayOddsDecimal": 11.77,
+        "finishAtMs": 49143
+      },
+      {
+        "place": 8,
+        "placeLabel": "8th",
+        "snailId": "snail-7",
+        "snailName": "Mach Snail",
+        "snailRaceNumber": 7,
+        "displayOddsDecimal": 19.74,
+        "finishAtMs": 50000
+      }
+    ],
+    "minGapMs": 180
+  }
+}

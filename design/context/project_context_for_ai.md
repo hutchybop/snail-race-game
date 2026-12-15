@@ -52,7 +52,7 @@ Each race is generated once and stored in `Game.races`, including:
 
 - selected course + display labels + raw numeric values
 - selected conditions + display labels + raw numeric values
-- selected snails (3–8), suitability, probabilities, odds
+- selected snails (exactly eight for newly planned races), suitability, probabilities, odds
 - optional stable auction metadata
 - race result (`placements`, `top3`) once generated
 
@@ -106,6 +106,9 @@ Important: race results are simulation outputs already fixed server-side.
 
 - Most pages are traditional EJS + Bootstrap cards.
 - `views/race.ejs` now runs Phaser race playback using server-provided animation payload.
+- Schema `1.1.0` requires exactly eight entrants before Phaser mounts. Older
+  snapshots with other counts keep their persisted data and show the existing
+  Try Again / Skip to Results fallback without a race canvas.
 - Track runtime resolves deterministic authored course variants via:
   - `src/race/assets/track-keys.js`
   - `src/race/assets/track-manifest.js`
@@ -113,11 +116,14 @@ Important: race results are simulation outputs already fixed server-side.
 
 ## 10) Phaser plan summary (approved direction)
 
-- Use **Phaser 3** with **esbuild/npm** bundling.
+- Use **Phaser 4.3.0** (pinned dev dependency) with **esbuild/npm** bundling.
+  The production image installs dependencies with `npm ci --omit=dev` and
+  serves the checked-in race bundle and source map from `public/build/`.
 - Cartoon style, angled top-down, point-to-point curved tracks.
-- Fixed lanes, up to 8 snails.
+- Eight entrants in fixed lanes.
 - Controls: play/pause/skip/restart.
-- Distance timings: short 20s, medium 30s, long 40s.
+- Payload durations: Short 20s, Medium 30s, Long 50s. Normal playback stops
+  when the third-place scheduled finish triggers the winner sequence.
 - Strict separation:
   - server decides outcomes
   - client animation visualizes persisted placements only
