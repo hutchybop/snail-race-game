@@ -88,6 +88,7 @@
 }
 
 .race-control-btn--replay {
+  padding: 0;
   background: radial-gradient(circle at 32% 28%, #ffd967 0%, #f4b300 60%, #cf8e00 100%);
 }
 
