@@ -20,6 +20,10 @@ This document defines the formal contract between the Express backend and the Ph
 
 ## Payload Shape
 
+This illustrative example shows one row per array. A valid payload requires all
+eight entrants and their matching finish-plan and placement rows. See the
+[complete Medium fixture](../phaser_update/baseline/medium.json).
+
 ```json
 {
   "schemaVersion": "1.1.0",
@@ -125,21 +129,29 @@ Client must validate before Phaser initialises:
 - Presence and parseability of payload JSON.
 - `schemaVersion` match.
 - Required fields and object/array shape.
+- `snails` is an array of exactly eight entrants, with one matching entry per
+  entrant in both `finishPlan` and `outcome.placements`.
 - Data types and numeric ranges:
   - course/condition raw values in `1..10`
-  - `durationMs` in safe race range
-   - snail stat and suitability ranges
-   - placement timing within race duration
-   - `finishPlan.finishTimeMs` within race duration
+  - `durationMs` in safe race range (server sends 20,000 / 30,000 / 50,000 ms
+    for Short / Medium / Long)
+  - snail stat and suitability ranges
+  - placement timing within race duration
+  - `finishPlan.finishTimeMs` within race duration
 - Unique identifiers:
   - snail IDs unique
   - snail race numbers unique
-   - placement places unique
-   - placement snail references unique and valid
-   - finish plan snail references unique and valid
+  - placement places unique
+  - placement snail references unique and valid
+  - finish plan snail references unique and valid
 - Timing integrity checks:
-  - `finishPlan` contains exactly one entry per racing snail
+  - each placement's `finishAtMs` matches its `finishPlan.finishTimeMs`
   - placement order and finish timing order are consistent
   - adjacent finishers respect `minGapMs`
 
-On validation failure, client must show fallback UI and not start Phaser.
+Normal playback stops at the third-place scheduled finish, which triggers the
+winner sequence. The trailing entrants do not need to finish on screen.
+
+On validation failure, the client shows the existing fallback with Try Again
+and Skip to Results and mounts no Phaser canvas. This includes legacy snapshots
+with any other entrant count; those snapshots are kept as stored.

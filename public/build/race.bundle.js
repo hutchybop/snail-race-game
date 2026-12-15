@@ -140961,8 +140961,8 @@
     if (!Array.isArray(payload.snails)) {
       pushError(errors, "snails", "must be an array");
     } else {
-      if (payload.snails.length < 3 || payload.snails.length > 8) {
-        pushError(errors, "snails", "must include 3 to 8 entrants");
+      if (payload.snails.length !== 8) {
+        pushError(errors, "snails", "must include exactly 8 entrants");
       }
       payload.snails.forEach((snail, index) => {
         const basePath = `snails[${index}]`;

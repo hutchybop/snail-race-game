@@ -96,8 +96,8 @@
 }
 
 .race-payload-fallback {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  min-height: 100dvh;
   z-index: 7;
   display: flex;
   align-items: center;
