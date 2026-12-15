@@ -1,3 +1,38 @@
+## Session 9
+### Tuesday December 15th
+<br>
+
+**Summary:** This session designed and implemented a configurable 10-race slate planner, including scoring, constraints, atomic uniqueness reservation, failure handling, relaxed overrides, and telemetry with regression coverage. It also refined odds, simulations, stable-auction scheduling, and gameplay presentation, updated dependencies and EJS layouts, and completed a Phaser update with browser-parity fixtures and release-verification documentation.
+
+**Git Branch:** main <br>
+**Git commits:** <br>
+cdc9685, 0e68fc5, 0c5a4d7, fc3da32, d5dc081, 5e50f47, b1e6367, aedde0b, 0d3631b, 1f12a61, b02e8aa, 47e3c52, 2eb23d3, 0c4aafb, 8d7974e, 44fad1f, 019d675, ad3ecc9, 7598849, dee587d, 023d1b3
+
+**Session git history:**
+- add phaser_update phase 5 20261215-1933 - *Added release-verification guidance for the Phaser update.*
+- add phaser_update phase 4 20261215-1917 - *Added browser-parity documentation, fixtures, and rendering-parity tests.*
+- add phaser_update phase 3 20261215-1846 - *Upgraded Phaser and rebuilt the race client bundle.*
+- add phaser_update phase 2 20261215-1827 - *Aligned the race payload contract and added client-contract coverage for the Phaser update.*
+- add phaser_update phase 1 20261215-1817 - *Captured pre-upgrade race baselines and documented known post-upgrade defects.*
+- update phaser npm update plan docs 20261215-1711 - *Added a phased plan and agent prompts for the Phaser dependency update.*
+- update EJS npm package 20261215-1532 - *Updated EJS, split the shared page layout, and added error-view coverage.*
+- update npm packages 20261215-1514 - *Updated project package dependencies and lockfile.*
+- update track lengths and ui 20261214-2153 - *Adjusted course track lengths and the home-page presentation.*
+- Schedule stable auctions and refine race odds and simulations - *Added scheduled stable auctions and refined odds, simulation utilities, and related gameplay presentation.*
+- Add planner telemetry metrics and regression coverage - *Added slate-planning telemetry and regression tests.*
+- Fix failure redirects to navigate back home - *Corrected planner failure redirects and covered status-based navigation.*
+- Add planner failure path and relaxed override flow - *Added planner failure handling, user-facing override flow, and configuration for relaxed planning.*
+- update docs 20261213-2102 - *Updated the phase 6 planner prompt documentation.*
+- Add atomic race slate uniqueness reservation - *Added persistent slate signatures and atomic uniqueness reservation.*
+- feat(phase-6.4): build and integrate 10-race slate planner - *Implemented and integrated the 10-race slate planner.*
+- feat(phase-6.3): add planner selectors and constraint engine modules - *Added course and snail selectors, slate constraints, and relaxation/scoring logic.*
+- update phase-06-prompt 20261213-2003 - *Refined the phase 6 implementation prompt.*
+- feat(phase-6.2): extract pure scoring modules with parity tests - *Extracted race classification, suitability, probability, and odds scoring into tested modules.*
+- feat(phase-6.1): add planner config foundations and shared types - *Added planner configuration foundations, shared types, and tests.*
+- add phase 6 design docs 20261213-1858 - *Documented the race-slate planner contract and implementation issues.*
+---
+<br>
+
 ## Session 8
 ### Monday December 7th
 <br>
