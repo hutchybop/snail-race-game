@@ -179,6 +179,7 @@ export class RaceScene extends Phaser.Scene {
     this.snailSprites = [];
     this.isPaused = true;
     this.raceClockMs = 0;
+    this.renderedRaceClockMs = 0;
     this.lastTickTime = 0;
     this.variantKey = "";
     this.trackPack = null;
@@ -197,6 +198,7 @@ export class RaceScene extends Phaser.Scene {
     this.winnerSnailId = null;
     this.winnerSnailName = "";
     this.winnerEntry = null;
+    this.winnerLayout = null;
     this.winnerDimOverlay = null;
     this.winnerPill = null;
     this.finishSequenceTweens = [];
@@ -262,6 +264,19 @@ export class RaceScene extends Phaser.Scene {
     this.resolveTrackLayout();
     this.drawRaceSurface();
     this.layoutSnailMarkers();
+    this.renderRaceAt(this.finishSequenceTriggered ? this.renderedRaceClockMs : this.raceClockMs);
+
+    const { width, height } = this.scale;
+    this.winnerDimOverlay?.setPosition(width / 2, height / 2).setSize(width, height);
+    this.layoutWinnerPresentation();
+  }
+
+  layoutWinnerPresentation() {
+    if (!this.winnerLayout) return;
+    const { width, height } = this.scale;
+    const { x, y, pillY } = this.winnerLayout;
+    this.winnerEntry.sprite.setPosition(width * x, height * y);
+    this.winnerPill?.setPosition(width * 0.5, height * pillY);
   }
 
   resolveTrackLayout() {
@@ -459,15 +474,12 @@ export class RaceScene extends Phaser.Scene {
     });
 
     this.layoutSnailMarkers();
+    this.renderRaceAt(0);
   }
 
   layoutSnailMarkers() {
     if (!this.trackLayout) return;
     this.snailSprites.forEach((entry) => {
-      const laneCurve = this.getLaneCurveFor(entry.lane);
-      const startPoint = laneCurve.getPoint(0);
-      entry.sprite.setPosition(startPoint.x, startPoint.y);
-
       const textureFrame = entry.snailImage?.frame;
       const sourceWidth = textureFrame?.realWidth || textureFrame?.width || 64;
       const targetWidth = this.trackLayout.laneWidth * SNAIL_WIDTH_TO_LANE_RATIO;
@@ -521,6 +533,7 @@ export class RaceScene extends Phaser.Scene {
       this.winnerDimOverlay = null;
     }
     this.winnerEntry = null;
+    this.winnerLayout = null;
     this.finishSequenceActive = false;
     this.finishSequencePaused = false;
     this.finishSequenceTriggered = false;
@@ -572,7 +585,10 @@ export class RaceScene extends Phaser.Scene {
     this.isPaused = true;
 
     const { width, height } = this.scale;
-    this.winnerDimOverlay = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0).setDepth(240);
+    this.winnerDimOverlay = this.add
+      .rectangle(width / 2, height / 2, width, height, 0x000000)
+      .setAlpha(0)
+      .setDepth(240);
     this.trackFinishTween(
       this.tweens.add({
         targets: this.winnerDimOverlay,
@@ -582,28 +598,39 @@ export class RaceScene extends Phaser.Scene {
       })
     );
 
-    winnerEntry.sprite.setDepth(300);
-    const winnerScaleStart = winnerEntry.sprite.scaleX || 1;
-    const currentRotation = winnerEntry.sprite.rotation || 0;
+    const winner = winnerEntry.sprite.setDepth(300);
+    const winnerScaleStart = winner.scaleX || 1;
+    const currentRotation = winner.rotation || 0;
     let normalizedDeltaToFinal = Phaser.Math.Angle.Wrap(WINNER_FINAL_ROTATION_RAD - currentRotation);
     if (normalizedDeltaToFinal < 0) {
       normalizedDeltaToFinal += Phaser.Math.TAU;
     }
     const winnerSpinTarget =
       currentRotation + Phaser.Math.TAU * WINNER_SPIN_TURNS + normalizedDeltaToFinal;
-    const winnerLandingY = height * 0.5;
+    // Keep the flight and pill in viewport fractions so resize can place them
+    // at their current tween progress, even while the sequence is paused.
+    const startX = winner.x / width;
+    const startY = winner.y / height;
+    this.winnerLayout = { x: startX, y: startY, pillY: 0.2 };
     this.trackFinishTween(
-      this.tweens.add({
-        targets: winnerEntry.sprite,
-        x: width * 0.5,
-        y: winnerLandingY,
-        scaleX: winnerScaleStart * WINNER_FINAL_SCALE_MULTIPLIER,
-        scaleY: winnerScaleStart * WINNER_FINAL_SCALE_MULTIPLIER,
-        rotation: winnerSpinTarget,
+      this.tweens.addCounter({
+        from: 0,
+        to: 1,
         duration: WINNER_HERO_DURATION_MS,
         ease: "Linear",
+        onUpdate: (tween) => {
+          const progress = tween.getValue();
+          this.winnerLayout.x = Phaser.Math.Linear(startX, 0.5, progress);
+          this.winnerLayout.y = Phaser.Math.Linear(startY, 0.5, progress);
+          winner.setScale(Phaser.Math.Linear(
+            winnerScaleStart, winnerScaleStart * WINNER_FINAL_SCALE_MULTIPLIER, progress
+          ));
+          winner.setRotation(Phaser.Math.Linear(currentRotation, winnerSpinTarget, progress));
+          this.layoutWinnerPresentation();
+        },
         onComplete: () => {
-          this.winnerPill = this.add.container(width * 0.5, height * 0.2).setDepth(305).setAlpha(0);
+          this.winnerPill = this.add.container(0, 0).setDepth(305).setAlpha(0);
+          this.layoutWinnerPresentation();
           const winnerLabel = `🏆 Winner • ${this.winnerSnailName}`;
           const text = this.add
             .text(0, 0, winnerLabel, {
@@ -621,12 +648,17 @@ export class RaceScene extends Phaser.Scene {
           this.winnerPill.add([bubble, text]);
 
           this.trackFinishTween(
-            this.tweens.add({
-              targets: this.winnerPill,
-              alpha: 1,
-              y: height * 0.16,
+            this.tweens.addCounter({
+              from: 0,
+              to: 1,
               duration: 280,
               ease: "Back.easeOut",
+              onUpdate: (tween) => {
+                const progress = tween.getValue();
+                this.winnerPill.setAlpha(progress);
+                this.winnerLayout.pillY = Phaser.Math.Linear(0.2, 0.16, progress);
+                this.layoutWinnerPresentation();
+              },
             })
           );
 
@@ -713,11 +745,13 @@ export class RaceScene extends Phaser.Scene {
     this.raceClockMs = 0;
     this.lastTickTime = 0;
     this.isPaused = true;
+    this.courseMusicSound?.stop();
     this.commentaryDirector?.reset();
     this.commentaryDirector?.setPaused(true);
     this.snailSprites.forEach((entry) => {
       entry.sprite.setScale(1);
       entry.sprite.setDepth(0);
+      this.children.bringToTop(entry.sprite);
     });
     this.renderRaceAt(0);
     return this.isPaused;
@@ -725,8 +759,10 @@ export class RaceScene extends Phaser.Scene {
 
   renderRaceAt(elapsedMs) {
     if (!this.trackLayout) return;
+    this.renderedRaceClockMs = elapsedMs;
 
     this.snailSprites.forEach((entry) => {
+      if (entry === this.winnerEntry) return;
       const progress = getProgressAt(entry.keyframes, elapsedMs);
       const laneCurve = this.getLaneCurveFor(entry.lane);
       const laneIndex = Phaser.Math.Clamp(entry.lane - 1, 0, this.trackLayout.laneCount - 1);
