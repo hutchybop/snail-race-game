@@ -1,4 +1,4 @@
-<% layout("layouts/boilerplate") %>
+<%- include("layouts/page-start") %>
 
 <style>
   main.container.my-4,
@@ -72,3 +72,5 @@
 <script id="animation-payload" type="application/json"><%- animationPayloadJson %></script>
 
 <script src="/build/race.bundle.js" defer></script>
+
+<%- include("layouts/page-end") %>

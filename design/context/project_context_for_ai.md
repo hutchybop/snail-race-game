@@ -10,7 +10,7 @@ Players view race info, place bets externally (not persisted in app), watch race
 The app currently uses:
 
 - **Node.js + Express 5**
-- **EJS + ejs-mate layouts**
+- **EJS + shared layout includes**
 - **MongoDB (Mongoose)**
 - Static CSS/JS under `public/`
 

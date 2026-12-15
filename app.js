@@ -7,7 +7,6 @@ if (process.env.NODE_ENV !== "production") {
 const express = require("express");
 const path = require("node:path");
 const mongoose = require("mongoose");
-const ejsMate = require("ejs-mate");
 
 // Local imports
 const home = require("./controllers/home");
@@ -19,8 +18,7 @@ const app = express();
 // MongoDB connection details are supplied through the environment.
 const mongoUri = process.env.MONGODB_URI;
 
-// Use EJS Mate layouts and the project's standard views/public directories.
-app.engine("ejs", ejsMate);
+// Use Express's built-in EJS engine and the project's standard views directory.
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
