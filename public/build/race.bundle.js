@@ -162894,7 +162894,7 @@
         this.stopActiveSound();
       }
       const clip = this.nextClipFrom(poolName);
-      if (!clip) return false;
+      if (!clip || !this.scene.cache.audio.exists(clip.key)) return false;
       if (!force) {
         const safeWindowEndsAt = nowMs + DEFAULT_LINE_DURATION_MS + FINISH_START_GUARD_MS;
         if (safeWindowEndsAt >= this.finishTriggerTimeMs) {
@@ -163088,6 +163088,7 @@
       this.snailSprites = [];
       this.isPaused = true;
       this.raceClockMs = 0;
+      this.renderedRaceClockMs = 0;
       this.lastTickTime = 0;
       this.variantKey = "";
       this.trackPack = null;
@@ -163106,6 +163107,7 @@
       this.winnerSnailId = null;
       this.winnerSnailName = "";
       this.winnerEntry = null;
+      this.winnerLayout = null;
       this.winnerDimOverlay = null;
       this.winnerPill = null;
       this.finishSequenceTweens = [];
@@ -163167,6 +163169,17 @@
       this.resolveTrackLayout();
       this.drawRaceSurface();
       this.layoutSnailMarkers();
+      this.renderRaceAt(this.finishSequenceTriggered ? this.renderedRaceClockMs : this.raceClockMs);
+      const { width, height } = this.scale;
+      this.winnerDimOverlay?.setPosition(width / 2, height / 2).setSize(width, height);
+      this.layoutWinnerPresentation();
+    }
+    layoutWinnerPresentation() {
+      if (!this.winnerLayout) return;
+      const { width, height } = this.scale;
+      const { x, y, pillY } = this.winnerLayout;
+      this.winnerEntry.sprite.setPosition(width * x, height * y);
+      this.winnerPill?.setPosition(width * 0.5, height * pillY);
     }
     resolveTrackLayout() {
       if (this.trackError) {
@@ -163336,13 +163349,11 @@
         };
       });
       this.layoutSnailMarkers();
+      this.renderRaceAt(0);
     }
     layoutSnailMarkers() {
       if (!this.trackLayout) return;
       this.snailSprites.forEach((entry) => {
-        const laneCurve = this.getLaneCurveFor(entry.lane);
-        const startPoint = laneCurve.getPoint(0);
-        entry.sprite.setPosition(startPoint.x, startPoint.y);
         const textureFrame = entry.snailImage?.frame;
         const sourceWidth = textureFrame?.realWidth || textureFrame?.width || 64;
         const targetWidth = this.trackLayout.laneWidth * SNAIL_WIDTH_TO_LANE_RATIO;
@@ -163391,6 +163402,7 @@
         this.winnerDimOverlay = null;
       }
       this.winnerEntry = null;
+      this.winnerLayout = null;
       this.finishSequenceActive = false;
       this.finishSequencePaused = false;
       this.finishSequenceTriggered = false;
@@ -163435,7 +163447,7 @@
       this.winnerEntry = winnerEntry;
       this.isPaused = true;
       const { width, height } = this.scale;
-      this.winnerDimOverlay = this.add.rectangle(width / 2, height / 2, width, height, 0, 0).setDepth(240);
+      this.winnerDimOverlay = this.add.rectangle(width / 2, height / 2, width, height, 0).setAlpha(0).setDepth(240);
       this.trackFinishTween(
         this.tweens.add({
           targets: this.winnerDimOverlay,
@@ -163444,27 +163456,38 @@
           ease: "Quad.easeOut"
         })
       );
-      winnerEntry.sprite.setDepth(300);
-      const winnerScaleStart = winnerEntry.sprite.scaleX || 1;
-      const currentRotation = winnerEntry.sprite.rotation || 0;
+      const winner = winnerEntry.sprite.setDepth(300);
+      const winnerScaleStart = winner.scaleX || 1;
+      const currentRotation = winner.rotation || 0;
       let normalizedDeltaToFinal = phaser_esm.Math.Angle.Wrap(WINNER_FINAL_ROTATION_RAD - currentRotation);
       if (normalizedDeltaToFinal < 0) {
         normalizedDeltaToFinal += phaser_esm.Math.TAU;
       }
       const winnerSpinTarget = currentRotation + phaser_esm.Math.TAU * WINNER_SPIN_TURNS + normalizedDeltaToFinal;
-      const winnerLandingY = height * 0.5;
+      const startX = winner.x / width;
+      const startY = winner.y / height;
+      this.winnerLayout = { x: startX, y: startY, pillY: 0.2 };
       this.trackFinishTween(
-        this.tweens.add({
-          targets: winnerEntry.sprite,
-          x: width * 0.5,
-          y: winnerLandingY,
-          scaleX: winnerScaleStart * WINNER_FINAL_SCALE_MULTIPLIER,
-          scaleY: winnerScaleStart * WINNER_FINAL_SCALE_MULTIPLIER,
-          rotation: winnerSpinTarget,
+        this.tweens.addCounter({
+          from: 0,
+          to: 1,
           duration: WINNER_HERO_DURATION_MS,
           ease: "Linear",
+          onUpdate: (tween) => {
+            const progress = tween.getValue();
+            this.winnerLayout.x = phaser_esm.Math.Linear(startX, 0.5, progress);
+            this.winnerLayout.y = phaser_esm.Math.Linear(startY, 0.5, progress);
+            winner.setScale(phaser_esm.Math.Linear(
+              winnerScaleStart,
+              winnerScaleStart * WINNER_FINAL_SCALE_MULTIPLIER,
+              progress
+            ));
+            winner.setRotation(phaser_esm.Math.Linear(currentRotation, winnerSpinTarget, progress));
+            this.layoutWinnerPresentation();
+          },
           onComplete: () => {
-            this.winnerPill = this.add.container(width * 0.5, height * 0.2).setDepth(305).setAlpha(0);
+            this.winnerPill = this.add.container(0, 0).setDepth(305).setAlpha(0);
+            this.layoutWinnerPresentation();
             const winnerLabel = `\u{1F3C6} Winner \u2022 ${this.winnerSnailName}`;
             const text = this.add.text(0, 0, winnerLabel, {
               fontFamily: "Ubuntu, Arial, sans-serif",
@@ -163479,12 +163502,17 @@
             bubble.fillRoundedRect(-bubbleWidth / 2, -bubbleHeight / 2, bubbleWidth, bubbleHeight, 14);
             this.winnerPill.add([bubble, text]);
             this.trackFinishTween(
-              this.tweens.add({
-                targets: this.winnerPill,
-                alpha: 1,
-                y: height * 0.16,
+              this.tweens.addCounter({
+                from: 0,
+                to: 1,
                 duration: 280,
-                ease: "Back.easeOut"
+                ease: "Back.easeOut",
+                onUpdate: (tween) => {
+                  const progress = tween.getValue();
+                  this.winnerPill.setAlpha(progress);
+                  this.winnerLayout.pillY = phaser_esm.Math.Linear(0.2, 0.16, progress);
+                  this.layoutWinnerPresentation();
+                }
               })
             );
             const confettiScheduleMs = [180, 580, 980, 1380, 1780];
@@ -163564,18 +163592,22 @@
       this.raceClockMs = 0;
       this.lastTickTime = 0;
       this.isPaused = true;
+      this.courseMusicSound?.stop();
       this.commentaryDirector?.reset();
       this.commentaryDirector?.setPaused(true);
       this.snailSprites.forEach((entry) => {
         entry.sprite.setScale(1);
         entry.sprite.setDepth(0);
+        this.children.bringToTop(entry.sprite);
       });
       this.renderRaceAt(0);
       return this.isPaused;
     }
     renderRaceAt(elapsedMs) {
       if (!this.trackLayout) return;
+      this.renderedRaceClockMs = elapsedMs;
       this.snailSprites.forEach((entry) => {
+        if (entry === this.winnerEntry) return;
         const progress = getProgressAt(entry.keyframes, elapsedMs);
         const laneCurve = this.getLaneCurveFor(entry.lane);
         const laneIndex = phaser_esm.Math.Clamp(entry.lane - 1, 0, this.trackLayout.laneCount - 1);

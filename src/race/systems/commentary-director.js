@@ -117,7 +117,7 @@ export class CommentaryDirector {
     }
 
     const clip = this.nextClipFrom(poolName);
-    if (!clip) return false;
+    if (!clip || !this.scene.cache.audio.exists(clip.key)) return false;
 
     if (!force) {
       const safeWindowEndsAt = nowMs + DEFAULT_LINE_DURATION_MS + FINISH_START_GUARD_MS;
