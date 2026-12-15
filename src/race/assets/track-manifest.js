@@ -1,4 +1,4 @@
-function createTrackPack({ variantKey, name, imageFileName, trackImagePath = null, fxImagePath = null }) {
+function createTrackPack({ variantKey, name, imageFileName }) {
   const [courseSlug, conditionSlug] = String(variantKey || "").split("__");
   if (!courseSlug || !conditionSlug) {
     throw new Error(`Invalid track variant key "${variantKey}" in TRACK_MANIFEST.`);
@@ -9,8 +9,6 @@ function createTrackPack({ variantKey, name, imageFileName, trackImagePath = nul
     name,
     lanesPath: `${basePath}/lanes.json`,
     backgroundImagePath: `${basePath}/${imageFileName}`,
-    trackImagePath,
-    fxImagePath,
   };
 }
 

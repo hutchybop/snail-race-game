@@ -6,22 +6,24 @@ results. Players take part together in person using printed game money.
 
 ## How play works
 
-- The host runs the game on the app; each race has 3–8 snails.
+- The host runs the game in the app. Each newly planned race has eight snails.
 - Each player starts with £200 in paper game money: £10 per race, plus money
   for stable auctions.
 - Players review the race information and make bets with paper money, outside
   the app. Bets, player balances, and payouts are not recorded by the app.
-- A stable auction may appear for a race. Bidding is also handled outside the
-  app; the host uses the app to choose the winning snail and apply the awarded
-  stat enhancement.
+- The host selects Low (2), Medium (4, default), or High (6) stable auctions
+  when starting the game. The app schedules them across the slate. Bidding is
+  handled outside the app; the host can skip an auction or apply the awarded
+  stat enhancement. Starting odds stay fixed.
 - The race animation visualizes the result already selected and saved by the
   server. The results page shows the finishing order and includes a returns
   calculator, but it does not save players' bets or balances.
 - The game runs for 10 races.
 
-The app keeps one shared game in MongoDB. Starting a new game deletes existing
-`Game` documents in the configured database, so do not point multiple sessions
-at the same database.
+The slate planner builds the full game up front and stores it in one shared
+MongoDB `Game` document. Results are saved in each race snapshot so reloads
+preserve the entrants, odds, and finishing order. Starting a new game replaces
+the shared game in the configured database.
 
 ### Printable game money
 
@@ -40,7 +42,7 @@ The `design/money/` folder contains printable money and a betting slip:
 ### Requirements
 
 - Node.js version compatible with `package.json` `engines` (currently `24.22.1`)
-- Access to a MongoDB database
+- Access to a MongoDB replica set (starting a game uses a transaction)
 
 ### Setup
 
@@ -82,10 +84,10 @@ The `design/money/` folder contains printable money and a betting slip:
     Open <http://127.0.0.1:3010>. For a normal start without watch mode, use
     `npm start`. If you use nodemon locally, `npx nodemon app.js` also works.
 
-The app listens on `127.0.0.1:3010` and has no user accounts or authentication.
-It is currently designed for a host operating it locally. When
-`NODE_ENV=production`, dotenv does not load `.env`; provide `MONGODB_URI` through
-the process environment instead.
+Set `HOST` or `PORT` to override the listener defaults. The default port is
+`3010`; the default host is `127.0.0.1` locally and `0.0.0.0` in production.
+The app is designed for a local host and has no user accounts or authentication.
+When `NODE_ENV=production`, provide `MONGODB_URI` through the process environment.
 
 ## Race client development
 
@@ -97,13 +99,15 @@ npm run build:race-client  # Build once
 npm run dev:race-client    # Watch and rebuild
 ```
 
-Rebuild the bundle after changing files under `src/race/`. The generated bundle
-is checked into the repository so the app has a client bundle at startup.
+Rebuild after changing files under `src/race/`. The app serves the checked-in
+`race.bundle.js` and `race.bundle.js.map` together, including in production.
 
 ## Race tuning and simulation helpers
 
 - Server-side outcome tuning: `config/race-outcome-tuning.js`
+- Server-generated playback timing: `config/race-playback-tuning.js`
 - Client-side motion tuning: `src/race/config/motion-tuning.js`
+- Offline outcome simulation: `node utils/results_tester.js <trials> [placing-gamma]`
 - Bulk outcome simulation via live app routes:
   - `node utils/snail-odds-place.js <number_of_races>`
   - Appends logs to `utils/snail-odds-place.log`
@@ -116,10 +120,7 @@ is checked into the repository so the app has a client bundle at startup.
 - [Project context](design/context/project_context_for_ai.md)
 - [Database seeding guide](utils/db_seeding/readme.md)
 
-`package.json` includes lint scripts (`npm run lint`, `npm run lint:fix`).
-There are currently no automated test or type-check scripts.
-`utils/results_tester.js` and `utils/snail-odds-place.js` are standalone
-simulation/tuning utilities, not automated test suites.
+Run `npm test` for the Node test suite and `npm run lint` for lint checks.
 
 ## Credits and licensing
 

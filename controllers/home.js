@@ -7,6 +7,7 @@ const { STABLE_AUCTION_CONFIG, resolveStableAuctionFrequency } = require("../con
 const { calculateSuitability } = require("../src/race-planner/scoring/suitability");
 const { calculateWinProbabilities } = require("../src/race-planner/scoring/probabilities");
 const { toDecimalOdds } = require("../src/race-planner/scoring/odds");
+const { drawPlacements } = require("../src/race-planner/scoring/placements");
 const { RACE_PLANNER_CONFIG } = require("../src/race-planner/config");
 const { PLANNING_MODE } = require("../src/race-planner/types");
 const { buildSlate } = require("../src/race-planner/planner/build-slate");
@@ -20,7 +21,7 @@ const {
   readRelaxedOverrideToken,
   clearRelaxedOverrideToken,
 } = require("../src/race-planner/http/planner-flash");
-const { createHash } = require("node:crypto");
+const { buildAnimationPayload, getSnailAssetDescriptor } = require("../src/race-animation/build-payload");
 
 // Game length for a full host session.
 const TOTAL_RACES = RACE_PLANNER_CONFIG.generation.racesPerSlate;
@@ -34,26 +35,12 @@ const STAGE_PATHS = {
   finished: "/finished",
 };
 
-const AUCTION_STAT_OPTIONS = [
-  { key: "speed", label: "Speed" },
-  { key: "stamina", label: "Stamina" },
-  { key: "accel", label: "Acceleration" },
-  { key: "agility", label: "Agility" },
-  { key: "temp", label: "Temperament" },
-];
+const { statOptions: AUCTION_STAT_OPTIONS } = STABLE_AUCTION_CONFIG;
 
-const ANIMATION_PAYLOAD_SCHEMA_VERSION = "1.1.0";
 const {
   oddsTemperature: ODDS_TEMPERATURE,
   placingProbabilityGamma: PLACING_PROBABILITY_GAMMA,
-  animationMinGapMs: ANIMATION_MIN_GAP_MS,
-  finishWindowRatio: FINISH_WINDOW_RATIO,
 } = OUTCOME_TUNING;
-const DISTANCE_DURATION_MS = {
-  Short: 20_000,
-  Medium: 30_000,
-  Long: 50_000,
-};
 
 // Single shared host game document (always one in this app design).
 const getGame = () => Game.findOne({});
@@ -73,32 +60,13 @@ const toOrdinal = (position) => {
 // Safe route lookup for stage redirects.
 const getStagePath = (stage) => STAGE_PATHS[stage] || "/";
 
-const pickWeightedSnail = (snails) => {
-  // Re-weight probabilities for placings (keeps no ties, tunable strength).
-  const weightedSnails = snails.map((snail) => ({
-    snail,
-    weight: Math.pow(snail.winProbability, PLACING_PROBABILITY_GAMMA),
-  }));
-  const totalWeight = weightedSnails.reduce((sum, item) => sum + item.weight, 0);
-  let draw = Math.random() * totalWeight;
+const ensureRaceResult = async (game, race) => {
+  if (race.result?.placements?.length) return;
 
-  for (const item of weightedSnails) {
-    draw -= item.weight;
-    if (draw <= 0) return item.snail;
-  }
-
-  return snails[snails.length - 1];
-};
-
-const createPlacings = (snails) => {
-  // Draw without replacement so each snail gets a unique finishing place.
-  const remaining = snails.map((snail) => ({ ...snail }));
-  const placements = [];
-  let place = 1;
-
-  while (remaining.length) {
-    const placed = pickWeightedSnail(remaining);
-    placements.push({
+  const ordered = drawPlacements(race.snails, PLACING_PROBABILITY_GAMMA, Math.random);
+  const placements = ordered.map((placed, index) => {
+    const place = index + 1;
+    return {
       place,
       placeLabel: toOrdinal(place),
       name: placed.name,
@@ -106,14 +74,12 @@ const createPlacings = (snails) => {
       odds: placed.startingOdds ?? placed.odds,
       startingOdds: placed.startingOdds ?? placed.odds,
       currentOdds: placed.currentOdds ?? placed.odds,
-    });
+    };
+  });
 
-    const removeIndex = remaining.findIndex((snail) => snail.name === placed.name);
-    remaining.splice(removeIndex, 1);
-    place += 1;
-  }
-
-  return placements;
+  race.result = { placements, top3: placements.slice(0, 3) };
+  game.markModified("races");
+  await game.save();
 };
 
 const recalculateRaceAfterAuction = (race) => {
@@ -170,198 +136,6 @@ const getAuctionSummary = (race) => {
   };
 };
 
-const toAssetSlug = (value) =>
-  String(value || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "unknown";
-
-const getRaceDurationMs = (distanceLabel) => DISTANCE_DURATION_MS[distanceLabel] || 30_000;
-
-const getSafeSnailId = (snail, index) => {
-  if (Number.isFinite(snail.race_number)) return `snail-${snail.race_number}`;
-  return `snail-${toAssetSlug(snail.name)}-${index + 1}`;
-};
-
-const getFinishTimeline = (placements, durationMs, minGapMs = ANIMATION_MIN_GAP_MS) => {
-  const totalPlacings = placements.length;
-  if (totalPlacings === 0) return [];
-  if (totalPlacings === 1) {
-    return [{ ...placements[0], finishAtMs: Math.round(durationMs * 0.9) }];
-  }
-
-  const targetWindowMs = Math.round(durationMs * FINISH_WINDOW_RATIO);
-  const minimumWindowMs = minGapMs * (totalPlacings - 1);
-  const finishWindowMs = Math.max(targetWindowMs, minimumWindowMs);
-  const firstFinishAtMs = Math.max(1, durationMs - finishWindowMs);
-  const availableWindowMs = Math.max(durationMs - firstFinishAtMs, minimumWindowMs);
-  const baseGapMs = Math.floor(availableWindowMs / (totalPlacings - 1));
-  const remainderMs = availableWindowMs - baseGapMs * (totalPlacings - 1);
-
-  let elapsedGapMs = 0;
-  return placements.map((placing, index) => {
-    if (index > 0) {
-      const gapForThisPlacement = baseGapMs + (index <= remainderMs ? 1 : 0);
-      elapsedGapMs += gapForThisPlacement;
-    }
-
-    return {
-      place: placing.place,
-      placeLabel: placing.placeLabel,
-      snailId: placing.snailId,
-      snailName: placing.snailName,
-      snailRaceNumber: placing.snailRaceNumber,
-      displayOddsDecimal: placing.displayOddsDecimal,
-      finishAtMs: Math.min(firstFinishAtMs + elapsedGapMs, durationMs),
-    };
-  });
-};
-
-const buildRaceSeed = ({ raceNumber, course, conditions, placements }) => {
-  const seedMaterial = {
-    raceNumber,
-    courseName: course.name,
-    courseRaw: course.raw,
-    conditionsRaw: conditions.raw,
-    placements: [...placements]
-      .sort((a, b) => a.place - b.place)
-      .map((placement) => ({
-        place: placement.place,
-        snailId: placement.snailId,
-      })),
-  };
-
-  return createHash("sha256").update(JSON.stringify(seedMaterial)).digest("hex").slice(0, 16);
-};
-
-const buildAnimationPayload = ({
-  raceNumber,
-  course,
-  conditions,
-  snails,
-  placements,
-  forcePilotSnailAssets = false,
-}) => {
-  const durationMs = getRaceDurationMs(course.distance);
-  const snailIdByKey = new Map();
-
-  const payloadSnails = snails.map((snail, index) => {
-    const snailId = getSafeSnailId(snail, index);
-    const key = `${snail.name}::${snail.race_number}`;
-    snailIdByKey.set(key, snailId);
-
-    const assetDescriptor = getSnailAssetDescriptor({
-      snail,
-      index,
-      forcePilotSnailAssets,
-    });
-
-    return {
-      id: snailId,
-      name: snail.name,
-      raceNumber: snail.race_number,
-      stats: {
-        speed: snail.speed,
-        stamina: snail.stamina,
-        accel: snail.accel,
-        agility: snail.agility,
-        temp: snail.temp,
-      },
-      groundSuitability: {
-        firm: snail.firm,
-        good: snail.good,
-        soft: snail.soft,
-        heavy: snail.heavy,
-        muddy: snail.muddy,
-      },
-      assets: assetDescriptor,
-    };
-  });
-
-  const payloadPlacements = placements.map((placing) => {
-    const key = `${placing.name}::${placing.race_number}`;
-    const fallbackId = `snail-${toAssetSlug(placing.name)}`;
-    const snailId = snailIdByKey.get(key) || fallbackId;
-    return {
-      place: placing.place,
-      placeLabel: placing.placeLabel,
-      snailId,
-      snailName: placing.name,
-      snailRaceNumber: placing.race_number,
-      displayOddsDecimal: placing.odds,
-    };
-  });
-
-  const sortedPayloadPlacements = [...payloadPlacements].sort((a, b) => a.place - b.place);
-  const timelinePlacements = getFinishTimeline(
-    sortedPayloadPlacements,
-    durationMs,
-    ANIMATION_MIN_GAP_MS
-  );
-  const laneBySnailId = new Map(payloadSnails.map((snail, index) => [snail.id, index + 1]));
-  const finishPlan = timelinePlacements.map((placement) => ({
-    snailId: placement.snailId,
-    lane: laneBySnailId.get(placement.snailId) || 1,
-    finishTimeMs: placement.finishAtMs,
-    events: {
-      surge: null,
-      stumble: null,
-    },
-  }));
-  const raceSeed = buildRaceSeed({
-    raceNumber,
-    course,
-    conditions,
-    placements: timelinePlacements,
-  });
-
-  return {
-    schemaVersion: ANIMATION_PAYLOAD_SCHEMA_VERSION,
-    raceNumber,
-    raceSeed,
-    durationMs,
-    course: {
-      name: course.name,
-      labels: {
-        groundType: course.groundType,
-        distance: course.distance,
-        bends: course.bends,
-      },
-      raw: {
-        groundType: course.raw.ground_type,
-        distance: course.raw.distance,
-        bends: course.raw.bends,
-      },
-      assets: {
-        trackThemeKey: `course-${toAssetSlug(course.name)}`,
-        groundTextureKey: `ground-${toAssetSlug(course.groundType)}`,
-      },
-    },
-    conditions: {
-      labels: {
-        obstacle: conditions.obstacle,
-        weather: conditions.weather,
-      },
-      raw: {
-        obstacle: conditions.raw.obstacle,
-        weather: conditions.raw.weather,
-      },
-      assets: {
-        weatherEffectKey: `weather-${toAssetSlug(conditions.weather)}`,
-        obstacleSetKey: `obstacle-${toAssetSlug(conditions.obstacle)}`,
-      },
-    },
-    snails: payloadSnails,
-    finishPlan,
-    outcome: {
-      authoritativeSource: "server-placements",
-      placements: timelinePlacements,
-      minGapMs: ANIMATION_MIN_GAP_MS,
-    },
-  };
-};
-
 const serializeForJsonScriptTag = (value) =>
   JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, (character) => {
     const escapedChars = {
@@ -389,30 +163,6 @@ const isTruthyFlag = (value) => {
   return normalized === "1" || normalized === "true" || normalized === "yes" || normalized === "on";
 };
 
-const getSnailAssetNumber = (raceNumber) => {
-  const parsed = Number.parseInt(String(raceNumber), 10);
-  if (Number.isNaN(parsed) || parsed < 1) return "01";
-  return String(parsed).padStart(2, "0");
-};
-
-const getSnailAssetDescriptor = ({ snail, index, forcePilotSnailAssets = false }) => {
-  if (forcePilotSnailAssets) {
-    const pilotKeys = ["pilot-snail-01", "pilot-snail-02"];
-    const pilotKey = pilotKeys[index % pilotKeys.length];
-    return {
-      spriteKey: pilotKey,
-      imagePath: `/assets/race/snails/${pilotKey}.png`,
-    };
-  }
-
-  const snailAssetNumber = getSnailAssetNumber(snail?.race_number);
-  const snailAssetKey = `snail-${snailAssetNumber}`;
-  return {
-    spriteKey: snailAssetKey,
-    imagePath: `/assets/race/snails/${snailAssetKey}.png`,
-  };
-};
-
 const withSnailCardImagePaths = (snails = []) =>
   snails.map((snail, index) => ({
     ...snail,
@@ -425,7 +175,7 @@ const withSnailCardImagePaths = (snails = []) =>
   }));
 
 const buildPlannedSlate = async (planningMode = PLANNING_MODE.STRICT) => {
-  // Build full 10-race slate up front for the full game.
+  // Build the full slate up front.
   const [allCourses, allRaceConditions, snails] = await Promise.all([
     Course.find({}).lean(),
     RaceCondition.find({}).lean(),
@@ -511,6 +261,7 @@ module.exports.index = async (req, res) => {
     hasActiveGame,
     continuePath,
     currentRaceNumber: hasActiveGame ? game.currentRaceNumber : null,
+    totalRaces: TOTAL_RACES,
     plannerFlash,
     relaxedOverrideToken,
     auctionCounts: STABLE_AUCTION_CONFIG.counts,
@@ -695,16 +446,7 @@ module.exports.race = async (req, res) => {
 
   const currentRace = await ensureCurrentRace(game);
 
-  // Generate placements once, then reuse for consistent result screens.
-  if (!currentRace.result || !currentRace.result.placements?.length) {
-    const placements = createPlacings(currentRace.snails);
-    currentRace.result = {
-      placements,
-      top3: placements.slice(0, 3),
-    };
-    game.markModified("races");
-    await game.save();
-  }
+  await ensureRaceResult(game, currentRace);
 
   const allowDevForcing = process.env.NODE_ENV !== "production";
   const forcePilotSnailAssets =
@@ -752,16 +494,7 @@ module.exports.results = async (req, res) => {
   if (game.currentStage !== "results") return res.redirect(getStagePath(game.currentStage));
 
   const currentRace = await ensureCurrentRace(game);
-  // Defensive fallback if user jumps stages unexpectedly.
-  if (!currentRace.result || !currentRace.result.placements?.length) {
-    const placements = createPlacings(currentRace.snails);
-    currentRace.result = {
-      placements,
-      top3: placements.slice(0, 3),
-    };
-    game.markModified("races");
-    await game.save();
-  }
+  await ensureRaceResult(game, currentRace);
 
   res.render("results", {
     title: "Results | Snail Race",
@@ -777,11 +510,10 @@ module.exports.results = async (req, res) => {
 };
 
 module.exports.resultsNext = async (req, res) => {
-  // Move to next race, or finish the game after race 10.
+  // Move to the next race or finish the saved slate.
   const game = await getGame();
   if (!game) return res.redirect("/");
 
-  // Advance race-to-race until final page after race 10.
   if (game.currentRaceNumber >= game.totalRaces) {
     game.currentStage = "finished";
     game.status = "finished";
@@ -805,6 +537,7 @@ module.exports.finished = async (req, res) => {
   res.render("finished", {
     title: "Game Finished | Snail Race",
     css_page: "gameplay",
+    totalRaces: game.totalRaces,
   });
 };
 

@@ -1,5 +1,6 @@
 > Runtime direction note (current): the game uses **generic-only commentary** (Pass A).  
-> Event-specific lines (for overtakes/pressure/photo-finish/etc.) are not currently used in playback and are retained only as archive/source material.
+> All clips, including unselected event-specific lines, are stored in
+> [`public/assets/race/commentary/`](../../public/assets/race/commentary/).
 >
 > Current runtime clip pools:
 > - race-start: `01-15`

@@ -1,3 +1,5 @@
+const { getRaceBucketLabel } = require("../../../config/race-outcome-tuning");
+const { STABLE_AUCTION_CONFIG } = require("../../../config/stable-auction");
 const { calculateSuitability } = require("../scoring/suitability");
 const { calculateWinProbabilities } = require("../scoring/probabilities");
 const { assignDecimalOdds } = require("../scoring/odds");
@@ -16,32 +18,6 @@ const getGroundTypeLabel = (value) => {
   if (value <= 6) return "Soft";
   if (value <= 8) return "Heavy";
   return "Muddy";
-};
-
-const getDistanceLabel = (value) => {
-  if (value <= 3) return "Short";
-  if (value <= 6) return "Medium";
-  return "Long";
-};
-
-const getBendsLabel = (value) => {
-  if (value <= 3) return "Gentle";
-  if (value <= 6) return "Straight";
-  if (value <= 8) return "Multiple";
-  return "Sharp";
-};
-
-const getObstacleLabel = (value) => {
-  if (value <= 3) return "Puddles";
-  if (value <= 6) return "Uneven";
-  if (value <= 8) return "Loose";
-  return "Flat";
-};
-
-const getWeatherLabel = (value) => {
-  if (value <= 4) return "Dry";
-  if (value <= 7) return "Rain";
-  return "Windy";
 };
 
 const getMedian = (values) => {
@@ -101,8 +77,8 @@ const mapRaceCourse = (course) => ({
   name: course.name,
   baseCourseKey: course.name,
   groundType: getGroundTypeLabel(course.ground_type),
-  distance: getDistanceLabel(course.distance),
-  bends: getBendsLabel(course.bends),
+  distance: getRaceBucketLabel("distance", course.distance),
+  bends: getRaceBucketLabel("bends", course.bends),
   raw: {
     ground_type: course.ground_type,
     distance: course.distance,
@@ -111,8 +87,8 @@ const mapRaceCourse = (course) => ({
 });
 
 const mapRaceConditions = (conditions) => ({
-  obstacle: getObstacleLabel(conditions.obstacle),
-  weather: getWeatherLabel(conditions.weather),
+  obstacle: getRaceBucketLabel("obstacle", conditions.obstacle),
+  weather: getRaceBucketLabel("weather", conditions.weather),
   raw: {
     obstacle: conditions.obstacle,
     weather: conditions.weather,
@@ -190,6 +166,7 @@ const buildRaceCandidate = (
   });
   const snailsWithOdds = assignDecimalOdds(snailsWithProbabilities);
   const snailsWithBadges = withOddsBadges(snailsWithOdds);
+  const { min, max } = STABLE_AUCTION_CONFIG.enhancement;
 
   return {
     raceNumber,
@@ -198,7 +175,7 @@ const buildRaceCandidate = (
     snails: snailsWithBadges.map(mapRaceSnail),
     stableAuction: {
       appears: false,
-      enhancement: Math.floor(rng() * 5) + 1,
+      enhancement: Math.floor(rng() * (max - min + 1)) + min,
       applied: false,
       skipped: false,
       selection: null,

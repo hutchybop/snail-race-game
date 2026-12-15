@@ -56,6 +56,7 @@ const { RACE_PLANNER_CONFIG } = require("../src/race-planner/config");
 const { calculateSuitability } = require("../src/race-planner/scoring/suitability");
 const { calculateWinProbabilities } = require("../src/race-planner/scoring/probabilities");
 const { assignDecimalOdds } = require("../src/race-planner/scoring/odds");
+const { drawPlacements } = require("../src/race-planner/scoring/placements");
 const { classifyRaceByOdds } = require("../src/race-planner/scoring/classify-race");
 
 const iterations = Number.parseInt(process.argv[2] || "50000", 10);
@@ -101,24 +102,6 @@ const pickWeightedRaw = (snails) => {
   for (const snail of snails) {
     draw -= snail.winProbability;
     if (draw <= 0) return snail;
-  }
-  return snails[snails.length - 1];
-};
-
-const pickWeightedCurrent = (snails) => {
-  // Mirrors current app placement weighting (controllers/home.js):
-  // weight = winProbability ^ gamma
-  const weightedSnails = snails.map((snail) => ({
-    snail,
-    weight: Math.pow(snail.winProbability, placingGamma),
-  }));
-
-  const totalWeight = weightedSnails.reduce((sum, item) => sum + item.weight, 0);
-  let draw = Math.random() * totalWeight;
-
-  for (const item of weightedSnails) {
-    draw -= item.weight;
-    if (draw <= 0) return item.snail;
   }
   return snails[snails.length - 1];
 };
@@ -186,7 +169,7 @@ const runSimulation = (mode) => {
       winner = placings[0];
       last = placings[placings.length - 1];
     } else if (mode === "currentPlacings") {
-      const placings = createPlacings(raceSnails, pickWeightedCurrent);
+      const placings = drawPlacements(raceSnails, placingGamma, Math.random);
       winner = placings[0];
       last = placings[placings.length - 1];
     }

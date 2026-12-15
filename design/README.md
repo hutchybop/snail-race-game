@@ -11,3 +11,9 @@ This folder is organized by purpose:
 - `design/experiments/` — ad-hoc design/testing scripts
 - `design/reference/` — external reference files (PDFs, etc.)
 - `design/money/` — printable game money and betting slip assets
+
+The canonical audio library is [`public/assets/race/`](../public/assets/race/):
+`commentary/` for all clips, `music/` for course music, and `effects/` for the
+click sound. The [commentary plan](phase-01-additional/commentary-implementation-plan.md)
+and [sound-bite mapping](phase-01-additional/sound_bite_mapping.md) live here in
+`design/`.

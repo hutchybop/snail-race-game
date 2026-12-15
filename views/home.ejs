@@ -38,7 +38,7 @@
               <label for="auctionFrequency" class="form-label mb-0">Stable auction frequency</label>
               <div class="d-flex align-items-center gap-2">
                 <select id="auctionFrequency" name="auctionFrequency" class="form-select w-auto">
-                  <% for (const [frequency, count] of Object.entries(auctionCounts)) { %>
+                  <% for (const frequency of Object.keys(auctionCounts)) { %>
                     <option value="<%= frequency %>" <%= frequency === auctionFrequency ? "selected" : "" %>>
                       <%= frequency[0].toUpperCase() + frequency.slice(1) %>
                     </option>
@@ -65,7 +65,7 @@
         <div class="card-body">
           <ul class="list-group list-group-flush">
             <li class="list-group-item">Each player starts with £200.00</li>
-            <li class="list-group-item">Total 10 races</li>
+            <li class="list-group-item">Total <%= totalRaces %> races</li>
             <li class="list-group-item">Minimum bet is £1.00</li>
             <li class="list-group-item">Winnings given to the nearest £1.00 (e.g £2.35 = £2.00 or £5.50 = £6.00)</li>
             <li class="list-group-item">Winning bets will return the original stake as well as the winnings</li>
@@ -107,7 +107,7 @@
         <div class="card-body">
           <ul class="list-group list-group-flush">
             <li class="list-group-item">Auctions appear in randomly selected races. The host chooses how many before starting the game.</li>
-            <li class="list-group-item">Low = 2, Medium = 4 & High = 6</li>
+            <li class="list-group-item">Low = <%= auctionCounts.low %>, Medium = <%= auctionCounts.medium %> & High = <%= auctionCounts.high %></li>
             <li class="list-group-item">Betters can take part in a Stable Auction - Host led</li>
             <li class="list-group-item">If everybody wants to take part, a host will be chosen at random.</li>
             <li class="list-group-item">Winner gets to apply the given stat to any snail</li>

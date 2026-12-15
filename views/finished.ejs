@@ -1,6 +1,6 @@
 <%- include("layouts/page-start") %>
 
-<!-- End-of-game page after race 10. -->
+<!-- End-of-game page after the last scheduled race. -->
 <div class="container-fluid mt-3">
   <div class="row justify-content-center">
     <div class="col-12 col-lg-6">
@@ -10,7 +10,7 @@
         </div>
         <div class="card-body">
           <h4>Glory is temporary. Slime is forever</h4>
-          <p class="mb-3">All 10 races are complete</p>
+          <p class="mb-3">All <%= totalRaces %> races are complete</p>
           <div class="d-flex flex-wrap justify-content-center gap-2">
             <!-- <form action="/game/start" method="post">
               <button type="submit" class="btn btn-primary btn-lg">New Game</button>

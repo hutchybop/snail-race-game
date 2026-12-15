@@ -10,7 +10,7 @@ Add race commentary audio that improves race atmosphere while staying simple, re
 
 ## Current Audio Inventory
 
-From `design/phase-01-additional/`:
+From [`public/assets/race/commentary/`](../../public/assets/race/commentary/):
 
 - `race-start/` — 15 clips
 - `early-race/` — 15 clips
@@ -19,7 +19,9 @@ From `design/phase-01-additional/`:
 - `final-stretch/` — 15 clips
 - `race-winner/` — 20 clips
 - `funny/` — 20 clips
-- `ui-click.wav` (already wired for controls)
+
+Course music lives in [`music/`](../../public/assets/race/music/) and the
+controls use [`effects/ui-click.wav`](../../public/assets/race/effects/ui-click.wav).
 
 ---
 
@@ -27,9 +29,8 @@ From `design/phase-01-additional/`:
 
 ### 1) Asset Serving Layout
 
-Keep `design/phase-01-additional` as authoring source and copy runtime commentary assets to:
-
-`public/assets/race/commentary/<category>/<nn>.mp3`
+The canonical clip paths are `public/assets/race/commentary/<category>/<nn>.mp3`,
+including clips outside the runtime selection.
 
 ### 2) Commentary Manifest
 

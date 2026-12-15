@@ -7,6 +7,17 @@ const STABLE_AUCTION_CONFIG = {
     medium: 4,
     high: 6,
   },
+  enhancement: {
+    min: 1,
+    max: 5,
+  },
+  statOptions: [
+    { key: "speed", label: "Speed" },
+    { key: "stamina", label: "Stamina" },
+    { key: "accel", label: "Acceleration" },
+    { key: "agility", label: "Agility" },
+    { key: "temp", label: "Temperament" },
+  ],
 };
 
 const { counts, defaultFrequency } = STABLE_AUCTION_CONFIG;

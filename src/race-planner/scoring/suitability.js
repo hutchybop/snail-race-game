@@ -1,28 +1,15 @@
 /**
  * Pure suitability scoring for one snail in one race setup.
  */
+const { OUTCOME_TUNING, getRaceBucketLabel } = require("../../../config/race-outcome-tuning");
+const { groundProfiles: GROUND_PROFILES, suitabilityWeights: SUITABILITY_WEIGHTS } = OUTCOME_TUNING;
+
 const GROUND_TYPES = {
   firm: [1, 2],
   good: [3, 4],
   soft: [5, 6],
   heavy: [7, 8],
   muddy: [9, 10],
-};
-
-const GROUND_PROFILES = {
-  firm: { firm: 0.6, speed: 0.2, accel: 0.2 },
-  good: { good: 0.6, speed: 0.2, accel: 0.2 },
-  soft: { soft: 0.7, stamina: 0.3 },
-  heavy: { heavy: 0.6, stamina: 0.2, agility: 0.2 },
-  muddy: { muddy: 0.6, stamina: 0.2, agility: 0.2 },
-};
-
-const SUITABILITY_WEIGHTS = {
-  ground: 30,
-  distance: 20,
-  bend: 20,
-  obstacle: 15,
-  weather: 15,
 };
 
 const calculateSuitability = (snail, race) => {
@@ -37,35 +24,39 @@ const calculateSuitability = (snail, race) => {
     0
   );
 
+  const distance = getRaceBucketLabel("distance", course.distance);
   const distanceScore =
-    course.distance <= 3
+    distance === "Short"
       ? (snail.speed + snail.accel) / 2
-      : course.distance <= 6
+      : distance === "Medium"
         ? (snail.speed + snail.temp) / 2
         : (snail.speed + snail.stamina) / 2;
 
+  const bends = getRaceBucketLabel("bends", course.bends);
   const bendScore =
-    course.bends <= 3
+    bends === "Gentle"
       ? (snail.speed + snail.agility) / 2
-      : course.bends <= 6
+      : bends === "Straight"
         ? (snail.speed + snail.accel) / 2
-        : course.bends <= 8
+        : bends === "Multiple"
           ? (snail.agility + snail.stamina) / 2
           : snail.agility;
 
+  const obstacle = getRaceBucketLabel("obstacle", conditions.obstacle);
   const obstacleScore =
-    conditions.obstacle <= 3
+    obstacle === "Puddles"
       ? (snail.muddy + snail.agility) / 2
-      : conditions.obstacle <= 6
+      : obstacle === "Uneven"
         ? (snail.agility + snail.stamina) / 2
-        : conditions.obstacle <= 8
+        : obstacle === "Loose"
           ? (snail.heavy + snail.agility) / 2
           : (snail.speed + snail.accel) / 2;
 
+  const weather = getRaceBucketLabel("weather", conditions.weather);
   const weatherScore =
-    conditions.weather <= 4
+    weather === "Dry"
       ? (snail.speed + snail.temp) / 2
-      : conditions.weather <= 7
+      : weather === "Rain"
         ? (snail.temp + snail.accel) / 2
         : (snail.stamina + snail.temp) / 2;
 

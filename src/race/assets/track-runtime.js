@@ -16,8 +16,6 @@ export function buildTrackCacheKeys(variantKey) {
   return {
     lanes: `track:lanes:${safeKey}`,
     background: `track:bg:${safeKey}`,
-    track: `track:surface:${safeKey}`,
-    fx: `track:fx:${safeKey}`,
   };
 }
 
@@ -40,7 +38,6 @@ export function resolveTrackRuntimeAssets(payload) {
     variantKey,
     trackPack,
     trackError,
-    trackWarning: null,
     cacheKeys: buildTrackCacheKeys(variantKey),
   };
 }
@@ -52,11 +49,5 @@ export function queueTrackPackPreload(scene, resolvedTrackAssets) {
   scene.load.json(cacheKeys.lanes, trackPack.lanesPath);
   if (trackPack.backgroundImagePath) {
     scene.load.image(cacheKeys.background, trackPack.backgroundImagePath);
-  }
-  if (trackPack.trackImagePath) {
-    scene.load.image(cacheKeys.track, trackPack.trackImagePath);
-  }
-  if (trackPack.fxImagePath) {
-    scene.load.image(cacheKeys.fx, trackPack.fxImagePath);
   }
 }

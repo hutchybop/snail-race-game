@@ -10,7 +10,6 @@ export class BootScene extends Phaser.Scene {
     this.variantKey = "";
     this.trackPack = null;
     this.trackError = null;
-    this.trackWarning = null;
     this.cacheKeys = null;
   }
 
@@ -20,7 +19,6 @@ export class BootScene extends Phaser.Scene {
     this.variantKey = resolvedTrackAssets.variantKey;
     this.trackPack = resolvedTrackAssets.trackPack;
     this.trackError = resolvedTrackAssets.trackError;
-    this.trackWarning = resolvedTrackAssets.trackWarning;
     this.cacheKeys = resolvedTrackAssets.cacheKeys;
 
     queueTrackPackPreload(this, resolvedTrackAssets);
@@ -58,9 +56,7 @@ export class BootScene extends Phaser.Scene {
 
     this.scene.start("RaceScene", {
       variantKey: this.variantKey,
-      trackPack: this.trackPack,
       trackError: this.trackError,
-      trackWarning: this.trackWarning,
       cacheKeys: this.cacheKeys,
       courseMusic: getCourseMusicForPayload(this.bootPayload),
     });

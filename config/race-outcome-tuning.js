@@ -2,7 +2,7 @@
  * Server-side race outcome tuning.
  *
  * These values affect WHO wins and finish order probabilities.
- * They are read by controllers/home.js.
+ * The server scoring modules and controller use these settings.
  *
  * Starter ranges:
  * - conservative (lower chaos / stronger favorites)
@@ -43,31 +43,43 @@ const OUTCOME_TUNING = {
    */
   placingProbabilityGamma: 2.0,
 
-  /**
-   * Minimum finish-time gap (ms) between adjacent placings in animation payload.
-   * Larger => more spread at the line. Smaller => tighter pack finish.
-   * conservative: 380
-   * medium: 240
-   * high chaos: 140
-   * baseline: 300
-   * active value: 300
-   */
-  animationMinGapMs: 180,
+  bookmakerMargin: 0.08,
+  minDecimalOdds: 1.5,
 
-  /**
-   * Portion of race duration used as target finish window near race end.
-   * Used in getFinishTimeline: targetWindowMs = durationMs * finishWindowRatio.
-   * Larger => field more spread near finish.
-   * Smaller => tighter bunch near finish.
-   * conservative: 0.26
-   * medium: 0.18
-   * high chaos: 0.12
-   * baseline: 0.22
-   * active value: 0.12
-   */
-  finishWindowRatio: 0.12,
+  suitabilityWeights: {
+    ground: 30,
+    distance: 20,
+    bend: 20,
+    obstacle: 15,
+    weather: 15,
+  },
+  groundProfiles: {
+    firm: { firm: 0.6, speed: 0.2, accel: 0.2 },
+    good: { good: 0.6, speed: 0.2, accel: 0.2 },
+    soft: { soft: 0.7, stamina: 0.3 },
+    heavy: { heavy: 0.6, stamina: 0.2, agility: 0.2 },
+    muddy: { muddy: 0.6, stamina: 0.2, agility: 0.2 },
+  },
+};
+
+// Inclusive upper bounds, checked in order. The fallback covers the last bucket.
+// Ground labels and scoring use different comparisons and remain separate.
+const RACE_LABEL_BUCKETS = {
+  distance: { upperBounds: [[3, "Short"], [6, "Medium"]], fallback: "Long" },
+  bends: { upperBounds: [[3, "Gentle"], [6, "Straight"], [8, "Multiple"]], fallback: "Sharp" },
+  obstacle: { upperBounds: [[3, "Puddles"], [6, "Uneven"], [8, "Loose"]], fallback: "Flat" },
+  weather: { upperBounds: [[4, "Dry"], [7, "Rain"]], fallback: "Windy" },
+};
+
+const getRaceBucketLabel = (trait, value) => {
+  const { upperBounds, fallback } = RACE_LABEL_BUCKETS[trait];
+  for (const [limit, label] of upperBounds) {
+    if (value <= limit) return label;
+  }
+  return fallback;
 };
 
 module.exports = {
   OUTCOME_TUNING,
+  getRaceBucketLabel,
 };

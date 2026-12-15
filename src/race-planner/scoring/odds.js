@@ -1,8 +1,8 @@
 /**
  * Pure decimal-odds helpers.
  */
-const BOOKMAKER_MARGIN = 0.08;
-const MIN_DECIMAL_ODDS = 1.5;
+const { OUTCOME_TUNING } = require("../../../config/race-outcome-tuning");
+const { bookmakerMargin: BOOKMAKER_MARGIN, minDecimalOdds: MIN_DECIMAL_ODDS } = OUTCOME_TUNING;
 
 const toDecimalOdds = (winProbability) => {
   const decimalOdds = 1 / (winProbability * (1 + BOOKMAKER_MARGIN));

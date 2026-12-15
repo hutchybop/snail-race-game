@@ -2,7 +2,6 @@ import Phaser from "phaser";
 import { createRaceGameConfig } from "./config";
 import { BootScene } from "./scenes/BootScene";
 import { RaceScene } from "./scenes/RaceScene";
-import { UIScene } from "./scenes/UIScene";
 import { readAnimationPayloadFromDom, validateAnimationPayload } from "./payload";
 
 function getRuntimeEnv() {
@@ -156,7 +155,7 @@ function mountRaceShell(payload) {
   const height = Math.max(Math.floor(bounds.height), 420);
 
   const config = createRaceGameConfig(root, width, height);
-  config.scene = [BootScene, RaceScene, UIScene];
+  config.scene = [BootScene, RaceScene];
 
   window.__SNAIL_RACE_ANIMATION_PAYLOAD__ = payload;
 

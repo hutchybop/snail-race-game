@@ -1,10 +1,12 @@
 const mongoose = require("mongoose");
 const { Schema } = mongoose;
 const { PLANNING_MODE } = require("../src/race-planner/types");
+const { RACE_PLANNER_GENERATION } = require("../config/race-planner-generation");
+const { racesPerSlate } = RACE_PLANNER_GENERATION;
 
 const GameSchema = new Schema(
   {
-    // One game is "active" until all 10 races are complete.
+    // One game is "active" until its saved slate is complete.
     status: {
       type: String,
       enum: ["active", "finished"],
@@ -15,14 +17,14 @@ const GameSchema = new Schema(
     currentRaceNumber: {
       type: Number,
       min: 1,
-      max: 10,
+      max: racesPerSlate,
       default: 1,
       required: true,
     },
-    // Kept explicit so this can be changed later without hard-coding in views.
+    // Persist the slate length so progression follows the saved game.
     totalRaces: {
       type: Number,
-      default: 10,
+      default: racesPerSlate,
       required: true,
     },
     // Current screen/state in the round flow.
@@ -43,7 +45,7 @@ const GameSchema = new Schema(
       trim: true,
       default: null,
     },
-    // Deterministic unique signature for the planned 10-race slate.
+    // Deterministic unique signature for the planned slate.
     slateSignature: {
       type: String,
       trim: true,
