@@ -116,7 +116,9 @@ Important: race results are simulation outputs already fixed server-side.
 
 ## 10) Phaser plan summary (approved direction)
 
-- Use **Phaser 3** with **esbuild/npm** bundling.
+- Use **Phaser 4.3.0** (pinned dev dependency) with **esbuild/npm** bundling.
+  The production image installs dependencies with `npm ci --omit=dev` and
+  serves the checked-in race bundle and source map from `public/build/`.
 - Cartoon style, angled top-down, point-to-point curved tracks.
 - Eight entrants in fixed lanes.
 - Controls: play/pause/skip/restart.
