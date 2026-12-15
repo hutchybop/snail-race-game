@@ -1,4 +1,4 @@
-<% layout("layouts/boilerplate") %>
+<%- include("layouts/page-start") %>
 
 <!-- Shared fallback error screen. -->
 <section class="text-center py-5">
@@ -6,3 +6,5 @@
   <h1><%= err.message %></h1>
   <a class="btn btn-primary mt-3" href="/">Return home</a>
 </section>
+
+<%- include("layouts/page-end") %>

@@ -20,7 +20,7 @@ results for that race.
 ### Core server files
 
 - `app.js`
-  - Express setup, static assets, EJS layout wiring, route registration
+  - Express setup, static assets, EJS view configuration, route registration
   - MongoDB connection and server start on `127.0.0.1:3010`
 - `controllers/home.js`
   - Full game flow + race generation logic
@@ -117,7 +117,7 @@ Primary logic sits in `controllers/home.js`.
 
 ### EJS templates
 
-- `views/layouts/boilerplate.ejs` shared layout
+- `views/layouts/page-start.ejs` and `views/layouts/page-end.ejs` shared layout includes
 - Pages: `home`, `betting`, `auction`, `auction_result`, `race`, `results`, `finished`, `error`
 - Shared include: `views/includes/relationship_modal.ejs`
 

@@ -1,4 +1,4 @@
-<% layout("layouts/boilerplate") %>
+<%- include("layouts/page-start") %>
 
 <!-- Convenience alias: only set when auction actually applied a stat increase. -->
 <% const auctionApplied = auctionSummary && auctionSummary.type === "applied" ? auctionSummary : null; %>
@@ -116,3 +116,5 @@
     <% }) %>
   </div>
 </div>
+
+<%- include("layouts/page-end") %>
