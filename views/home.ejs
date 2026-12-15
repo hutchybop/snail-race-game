@@ -10,14 +10,42 @@
           <p class="mb-0 mt-2">Where the racing is slow, but the stakes are high</p>
         </div>
         <div class="card-body">
-          <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
+          <% if (plannerFlash) { %>
+            <div class="alert alert-<%= plannerFlash.level || "warning" %> mb-3" role="alert">
+              <p class="mb-2"><%= plannerFlash.message %></p>
+              <% if (plannerFlash.planningFailureCode) { %>
+                <p class="mb-2"><small>Reason: <code><%= plannerFlash.planningFailureCode %></code></small></p>
+              <% } %>
+              <% if (plannerFlash.allowRelaxedOverride && relaxedOverrideToken) { %>
+                <form action="/game/start" method="post" class="d-inline">
+                  <input type="hidden" name="planningMode" value="relaxed-override">
+                  <input type="hidden" name="overrideToken" value="<%= relaxedOverrideToken %>">
+                  <input type="hidden" name="auctionFrequency" value="<%= auctionFrequency %>">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <%= plannerFlash.relaxedOverrideActionLabel || "Start anyway (relaxed planner)" %>
+                  </button>
+                </form>
+              <% } %>
+            </div>
+          <% } %>
+          <div class="d-flex flex-column align-items-center gap-3">
             <% if (hasActiveGame) { %>
               <a class="btn btn-success" href="<%= continuePath %>">
                 Continue Game (Race <%= currentRaceNumber %>)
               </a>
             <% } %>
-            <form action="/game/start" method="post" class="d-inline">
-              <button type="submit" class="btn btn-primary">Start New Game</button>
+            <form action="/game/start" method="post" class="d-flex flex-wrap justify-content-center align-items-center gap-2">
+              <label for="auctionFrequency" class="form-label mb-0">Stable auction frequency</label>
+              <div class="d-flex align-items-center gap-2">
+                <select id="auctionFrequency" name="auctionFrequency" class="form-select w-auto">
+                  <% for (const [frequency, count] of Object.entries(auctionCounts)) { %>
+                    <option value="<%= frequency %>" <%= frequency === auctionFrequency ? "selected" : "" %>>
+                      <%= frequency[0].toUpperCase() + frequency.slice(1) %>
+                    </option>
+                  <% } %>
+                </select>
+                <button type="submit" class="btn btn-primary text-nowrap">Start New Game</button>
+              </div>
             </form>
           </div>
         </div>
@@ -78,7 +106,8 @@
         </div>
         <div class="card-body">
           <ul class="list-group list-group-flush">
-            <li class="list-group-item">Has a 60% chance of appearing each race</li>
+            <li class="list-group-item">Auctions appear in randomly selected races. The host chooses how many before starting the game.</li>
+            <li class="list-group-item">Low = 2, Medium = 4 & High = 6</li>
             <li class="list-group-item">Betters can take part in a Stable Auction - Host led</li>
             <li class="list-group-item">If everybody wants to take part, a host will be chosen at random.</li>
             <li class="list-group-item">Winner gets to apply the given stat to any snail</li>

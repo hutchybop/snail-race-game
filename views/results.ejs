@@ -37,8 +37,8 @@
     <% top3.forEach((placing) => { %>
       <% const startOdds = placing.startingOdds ?? placing.odds; %>
       <% const nowOdds = placing.currentOdds ?? placing.odds; %>
-      <% const startOddsDisplay = Number(startOdds.toFixed(1)); %>
-      <% const nowOddsDisplay = Number(nowOdds.toFixed(1)); %>
+      <% const startOddsDisplay = startOdds.toFixed(2); %>
+      <% const nowOddsDisplay = nowOdds.toFixed(2); %>
       <div class="col-12 col-md-4 mb-2">
         <div class="card h-100">
           <div class="card-header">
@@ -56,7 +56,7 @@
             <li class="list-group-item">
               <h5 class="d-inline">Odds: </h5>
               <span class="snail-name">
-                <%= startOddsDisplay.toFixed(1) %><%= nowOddsDisplay !== startOddsDisplay ? ` (now ${nowOddsDisplay.toFixed(1)})` : "" %>
+                <%= startOddsDisplay %><%= nowOddsDisplay !== startOddsDisplay ? ` (now ${nowOddsDisplay})` : "" %>
               </span>
             </li>
           </ul>
@@ -70,9 +70,9 @@
 <% const winningPlacing = placements && placements.length ? placements[0] : null; %>
 <% const winningStartOdds = winningPlacing ? winningPlacing.startingOdds ?? winningPlacing.odds : null; %>
 <% const winningCurrentOdds = winningPlacing ? winningPlacing.currentOdds ?? winningPlacing.odds : null; %>
-<% const winningStartDisplay = Number.isFinite(winningStartOdds) ? Number(winningStartOdds.toFixed(1)) : null; %>
-<% const winningCurrentDisplay = Number.isFinite(winningCurrentOdds) ? Number(winningCurrentOdds.toFixed(1)) : null; %>
-<% const hasDifferentCurrentOdds = Number.isFinite(winningStartDisplay) && Number.isFinite(winningCurrentDisplay) && winningCurrentDisplay !== winningStartDisplay; %>
+<% const winningStartDisplay = Number.isFinite(winningStartOdds) ? winningStartOdds.toFixed(2) : null; %>
+<% const winningCurrentDisplay = Number.isFinite(winningCurrentOdds) ? winningCurrentOdds.toFixed(2) : null; %>
+<% const hasDifferentCurrentOdds = winningStartDisplay !== null && winningCurrentDisplay !== null && winningCurrentDisplay !== winningStartDisplay; %>
 
 <div class="container-fluid mt-3">
   <div class="row justify-content-center">
@@ -82,7 +82,7 @@
           <h3 class="mb-0">1st Position - Returns Calculator</h3>
         </div>
         <div class="card-body">
-          <% if (winningPlacing && Number.isFinite(winningStartDisplay)) { %>
+          <% if (winningPlacing && winningStartDisplay !== null) { %>
             <h4 class="mb-2">
               <%= winningPlacing.name %>
               <% if (Number.isFinite(winningPlacing.race_number)) { %>
@@ -101,12 +101,12 @@
                 <div class="mb-3">
                   <label for="returnsOddsType" class="form-label">Odds to use</label>
                   <select id="returnsOddsType" class="form-select">
-                    <option value="starting">Starting odds (<%= winningStartDisplay.toFixed(1) %>)</option>
-                    <option value="current">Current odds (<%= winningCurrentDisplay.toFixed(1) %>)</option>
+                    <option value="starting">Starting odds (<%= winningStartDisplay %>)</option>
+                    <option value="current">Current odds (<%= winningCurrentDisplay %>)</option>
                   </select>
                 </div>
               <% } else { %>
-                <p class="mb-3">Odds: <strong><%= winningStartDisplay.toFixed(1) %></strong> (starting)</p>
+                <p class="mb-3">Odds: <strong><%= winningStartDisplay %></strong> (starting)</p>
               <% } %>
 
               <div class="mb-3 mt-3">
@@ -147,8 +147,8 @@
       <% placements.forEach((placing) => { %>
         <% const startOdds = placing.startingOdds ?? placing.odds; %>
         <% const nowOdds = placing.currentOdds ?? placing.odds; %>
-        <% const startOddsDisplay = Number(startOdds.toFixed(1)); %>
-        <% const nowOddsDisplay = Number(nowOdds.toFixed(1)); %>
+        <% const startOddsDisplay = startOdds.toFixed(2); %>
+        <% const nowOddsDisplay = nowOdds.toFixed(2); %>
         <li class="list-group-item d-flex justify-content-between">
           <span>
             <%= placing.placeLabel %> - <span class="stat-value"><%= placing.name %></span>
@@ -157,7 +157,7 @@
             <% } %>
           </span>
           <span>
-            Odds: <span class="stat-value"><%= startOddsDisplay.toFixed(1) %><%= nowOddsDisplay !== startOddsDisplay ? ` (now ${nowOddsDisplay.toFixed(1)})` : "" %></span>
+            Odds: <span class="stat-value"><%= startOddsDisplay %><%= nowOddsDisplay !== startOddsDisplay ? ` (now ${nowOddsDisplay})` : "" %></span>
           </span>
         </li>
       <% }) %>

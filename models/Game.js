@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { Schema } = mongoose;
+const { PLANNING_MODE } = require("../src/race-planner/types");
 
 const GameSchema = new Schema(
   {
@@ -35,6 +36,30 @@ const GameSchema = new Schema(
     races: {
       type: [Schema.Types.Mixed],
       default: [],
+    },
+    // Planner signature version used to build this game's race slate.
+    planningVersion: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    // Deterministic unique signature for the planned 10-race slate.
+    slateSignature: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    // Optional planner metrics captured at game creation time.
+    slateMetrics: {
+      type: Schema.Types.Mixed,
+      default: null,
+    },
+    // Strict by default; relaxed-override only when host explicitly chooses it.
+    planningMode: {
+      type: String,
+      enum: [PLANNING_MODE.STRICT, PLANNING_MODE.RELAXED_OVERRIDE],
+      default: PLANNING_MODE.STRICT,
+      required: true,
     },
   },
   { timestamps: true }

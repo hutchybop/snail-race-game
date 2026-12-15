@@ -76,12 +76,15 @@ Primary logic sits in `controllers/home.js`.
 
 - Suitability combines ground/distance/bends/obstacle/weather weighted scores.
 - Suitability -> win probability uses exponential strength with temperature.
-- Display odds are decimal odds with bookmaker margin and half-point rounding.
+- Display odds use an 8% bookmaker margin, two-decimal rounding, and a 1.50 minimum.
 - Odds badges mark favorite / second favorite / outlier.
 - Placings are generated without replacement using weighted draws
   (`winProbability ^ gamma`), then persisted in the race snapshot.
 - Auction can modify one selected stat by `+1..+5`, then recalculates
   suitability/probability/current odds while preserving starting odds.
+- New games schedule a fixed number of auctions in randomly selected races.
+  Preset counts and the default are in `config/stable-auction.js`; the schedule
+  is stored in each game's race snapshots.
 
 ## 5. Phaser race client
 

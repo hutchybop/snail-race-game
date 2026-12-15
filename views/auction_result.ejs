@@ -108,7 +108,7 @@
             <% const startOdds = snail.startingOdds ?? snail.odds; %>
             <% const nowOdds = snail.currentOdds ?? snail.odds; %>
             <li class="list-group-item">
-              Odds: <span class="stat-value"><%= startOdds.toFixed(1) %><%= nowOdds !== startOdds ? ` (now ${nowOdds.toFixed(1)})` : "" %></span>
+              Odds: <span class="stat-value"><%= startOdds.toFixed(2) %><%= nowOdds !== startOdds ? ` (now ${nowOdds.toFixed(2)})` : "" %></span>
             </li>
           </ul>
         </div>

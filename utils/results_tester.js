@@ -1,5 +1,6 @@
 /**
  * Monte Carlo tester for race outcome behavior against current app-style logic.
+ * Samples individual races from seed data rather than building planned slates.
  *
  * What it checks:
  * - How often the lowest-odds runner ("favorite") wins.
@@ -14,7 +15,8 @@
  * Defaults:
  * - oddsTemperature comes from config/race-outcome-tuning.js
  * - placingGamma comes from config/race-outcome-tuning.js unless CLI arg #3 is provided
- * - bookmaker margin remains local in this script (currently 0.08)
+ * - snails per race comes from planner config (currently locked at 8)
+ * - suitability/probability/odds math is imported from app scoring modules
  *
  * Usage:
  *   node utils/results_tester.js
@@ -50,6 +52,11 @@ const { snailSeedData } = require("./db_seeding/snailSeedData");
 const { courseSeedData } = require("./db_seeding/courseSeedData");
 const { raceConditionSeedData } = require("./db_seeding/raceConditionSeedData");
 const { OUTCOME_TUNING } = require("../config/race-outcome-tuning");
+const { RACE_PLANNER_CONFIG } = require("../src/race-planner/config");
+const { calculateSuitability } = require("../src/race-planner/scoring/suitability");
+const { calculateWinProbabilities } = require("../src/race-planner/scoring/probabilities");
+const { assignDecimalOdds } = require("../src/race-planner/scoring/odds");
+const { classifyRaceByOdds } = require("../src/race-planner/scoring/classify-race");
 
 const iterations = Number.parseInt(process.argv[2] || "50000", 10);
 const placingGamma = Number.parseFloat(
@@ -76,109 +83,8 @@ const getRandomUniqueItems = (arr, count) => {
   return copy.slice(0, count);
 };
 
-const groundTypes = {
-  firm: [1, 2],
-  good: [3, 4],
-  soft: [5, 6],
-  heavy: [7, 8],
-  muddy: [9, 10],
-};
-
-const groundProfiles = {
-  firm: { firm: 0.6, speed: 0.2, accel: 0.2 },
-  good: { good: 0.6, speed: 0.2, accel: 0.2 },
-  soft: { soft: 0.7, stamina: 0.3 },
-  heavy: { heavy: 0.6, stamina: 0.2, agility: 0.2 },
-  muddy: { muddy: 0.6, stamina: 0.2, agility: 0.2 },
-};
-
-const suitabilityWeights = {
-  ground: 30,
-  distance: 20,
-  bend: 20,
-  obstacle: 15,
-  weather: 15,
-};
-
 const ODDS_TEMPERATURE = OUTCOME_TUNING.oddsTemperature;
-const BOOKMAKER_MARGIN = 0.08;
-
-const calculateSuitability = (snail, race) => {
-  const { course, conditions } = race;
-
-  const ground = Object.keys(groundTypes).find((type) =>
-    groundTypes[type].includes(course.ground_type)
-  );
-  const groundProfile = groundProfiles[ground];
-  const groundScore = Object.entries(groundProfile).reduce(
-    (score, [attribute, weight]) => score + snail[attribute] * weight,
-    0
-  );
-
-  const distanceScore =
-    course.distance <= 3
-      ? (snail.speed + snail.accel) / 2
-      : course.distance <= 6
-        ? (snail.speed + snail.temp) / 2
-        : (snail.speed + snail.stamina) / 2;
-
-  const bendScore =
-    course.bends <= 3
-      ? (snail.speed + snail.agility) / 2
-      : course.bends <= 6
-        ? (snail.speed + snail.accel) / 2
-        : course.bends <= 8
-          ? (snail.agility + snail.stamina) / 2
-          : snail.agility;
-
-  const obstacleScore =
-    conditions.obstacle <= 3
-      ? (snail.muddy + snail.agility) / 2
-      : conditions.obstacle <= 6
-        ? (snail.agility + snail.stamina) / 2
-        : conditions.obstacle <= 8
-          ? (snail.heavy + snail.agility) / 2
-          : (snail.speed + snail.accel) / 2;
-
-  const weatherScore =
-    conditions.weather <= 4
-      ? (snail.speed + snail.temp) / 2
-      : conditions.weather <= 7
-        ? (snail.temp + snail.accel) / 2
-        : (snail.stamina + snail.temp) / 2;
-
-  const totalWeight = Object.values(suitabilityWeights).reduce(
-    (sum, weight) => sum + weight,
-    0
-  );
-
-  const overall =
-    (groundScore * suitabilityWeights.ground +
-      distanceScore * suitabilityWeights.distance +
-      bendScore * suitabilityWeights.bend +
-      obstacleScore * suitabilityWeights.obstacle +
-      weatherScore * suitabilityWeights.weather) /
-    totalWeight;
-
-  return Math.round(((overall - 1) / 9) * 1000) / 10;
-};
-
-const assignOdds = (snails) => {
-  const bestSuitability = Math.max(...snails.map((snail) => snail.suitability));
-  const strengths = snails.map((snail) =>
-    Math.exp((snail.suitability - bestSuitability) / ODDS_TEMPERATURE)
-  );
-  const totalStrength = strengths.reduce((sum, strength) => sum + strength, 0);
-
-  snails.forEach((snail, index) => {
-    const winProbability = strengths[index] / totalStrength;
-    const decimalOdds = 1 / (winProbability * (1 + BOOKMAKER_MARGIN));
-    const oddsToNearestHalf = Math.round(decimalOdds * 2) / 2;
-
-    snail.winProbability = winProbability;
-    snail.odds = Math.max(1.5, oddsToNearestHalf);
-  });
-};
+const SNAILS_PER_RACE = RACE_PLANNER_CONFIG.diversity.snailsPerRace;
 
 const pickWinnerOriginal = (snails) => {
   let draw = Math.random();
@@ -238,10 +144,11 @@ const runSimulation = (mode) => {
   let longshotLast = 0;
   let singleLongshotLast = 0;
   let singleLongshotRaces = 0;
+  let lowOddsFavoriteRaces = 0;
+  let dominantRaces = 0;
 
   for (let i = 0; i < iterations; i++) {
-    const snailCount = Math.floor(Math.random() * 6) + 3;
-    const selectedSnails = getRandomUniqueItems(snailSeedData, snailCount).map((snail) => ({
+    const selectedSnails = getRandomUniqueItems(snailSeedData, SNAILS_PER_RACE).map((snail) => ({
       ...snail,
     }));
 
@@ -251,27 +158,35 @@ const runSimulation = (mode) => {
       conditions: getRandomItem(raceConditionSeedData),
     };
 
-    selectedSnails.forEach((snail) => {
-      snail.suitability = calculateSuitability(snail, race);
+    const snailsWithSuitability = selectedSnails.map((snail) => ({
+      ...snail,
+      suitability: calculateSuitability(snail, race),
+    }));
+    const snailsWithProbabilities = calculateWinProbabilities(snailsWithSuitability, {
+      oddsTemperature: ODDS_TEMPERATURE,
     });
-    assignOdds(selectedSnails);
+    const raceSnails = assignDecimalOdds(snailsWithProbabilities);
 
-    const minOdds = Math.min(...selectedSnails.map((snail) => snail.odds));
-    const maxOdds = Math.max(...selectedSnails.map((snail) => snail.odds));
-    const favorites = selectedSnails.filter((snail) => snail.odds === minOdds);
-    const longshots = selectedSnails.filter((snail) => snail.odds === maxOdds);
+    const raceClass = classifyRaceByOdds(raceSnails, RACE_PLANNER_CONFIG.constraints);
+    if (raceClass.isLowOddsFavoriteRace) lowOddsFavoriteRaces += 1;
+    if (raceClass.isDominantRace) dominantRaces += 1;
+
+    const minOdds = Math.min(...raceSnails.map((snail) => snail.odds));
+    const maxOdds = Math.max(...raceSnails.map((snail) => snail.odds));
+    const favorites = raceSnails.filter((snail) => snail.odds === minOdds);
+    const longshots = raceSnails.filter((snail) => snail.odds === maxOdds);
 
     let winner;
     let last;
 
     if (mode === "originalWinnerOnly") {
-      winner = pickWinnerOriginal(selectedSnails);
+      winner = pickWinnerOriginal(raceSnails);
     } else if (mode === "rawPlacings") {
-      const placings = createPlacings(selectedSnails, pickWeightedRaw);
+      const placings = createPlacings(raceSnails, pickWeightedRaw);
       winner = placings[0];
       last = placings[placings.length - 1];
     } else if (mode === "currentPlacings") {
-      const placings = createPlacings(selectedSnails, pickWeightedCurrent);
+      const placings = createPlacings(raceSnails, pickWeightedCurrent);
       winner = placings[0];
       last = placings[placings.length - 1];
     }
@@ -299,13 +214,13 @@ const runSimulation = (mode) => {
     singleFavoriteWinsPctWithinSingleFavorite: singleFavoriteRaces
       ? (singleFavoriteWins / singleFavoriteRaces) * 100
       : 0,
-    longshotLastPct: longshotLast ? (longshotLast / iterations) * 100 : null,
-    singleLongshotRaceSharePct: singleLongshotRaces
-      ? (singleLongshotRaces / iterations) * 100
-      : null,
+    longshotLastPct: mode === "originalWinnerOnly" ? null : (longshotLast / iterations) * 100,
+    singleLongshotRaceSharePct: (singleLongshotRaces / iterations) * 100,
     singleLongshotLastPctWithinSingleLongshot: singleLongshotRaces
       ? (singleLongshotLast / singleLongshotRaces) * 100
       : null,
+    lowOddsFavoriteRaceSharePct: (lowOddsFavoriteRaces / iterations) * 100,
+    dominantRaceSharePct: (dominantRaces / iterations) * 100,
   };
 };
 
@@ -319,6 +234,10 @@ const printResult = (result) => {
   console.log(
     `single favorite wins (within single-favorite races): ${result.singleFavoriteWinsPctWithinSingleFavorite.toFixed(2)}`
   );
+  console.log(
+    `low-odds favorite races (% all races): ${result.lowOddsFavoriteRaceSharePct.toFixed(2)}`
+  );
+  console.log(`dominant races (% all races): ${result.dominantRaceSharePct.toFixed(2)}`);
 
   if (result.longshotLastPct !== null) {
     console.log(
@@ -327,9 +246,11 @@ const printResult = (result) => {
     console.log(
       `single-longshot races (%): ${result.singleLongshotRaceSharePct.toFixed(2)}`
     );
-    console.log(
-      `single longshot last (within single-longshot races): ${result.singleLongshotLastPctWithinSingleLongshot.toFixed(2)}`
-    );
+    if (result.singleLongshotLastPctWithinSingleLongshot !== null) {
+      console.log(
+        `single longshot last (within single-longshot races): ${result.singleLongshotLastPctWithinSingleLongshot.toFixed(2)}`
+      );
+    }
   }
 };
 

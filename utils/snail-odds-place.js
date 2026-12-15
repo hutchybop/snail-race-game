@@ -7,26 +7,35 @@
  *   node utils/snail-odds-place.js <number_of_races>
  *
  * Output:
- *   - Console: race results in winner-first order as "snail_name: odds - place"
  *   - Log file: utils/snail-odds-place.log
  *     - "=====" separators between runs
  *     - "-----" separators between races in one run
+ *     - favorite-win percentage across all simulated races (joint favorites count)
  */
 
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 
-const raceCount = Number.parseInt(process.argv[2] || "", 10);
-if (!Number.isInteger(raceCount) || raceCount <= 0) {
-  console.error("Usage: node utils/snail-odds-place.js <number_of_races>");
-  process.exit(1);
-}
-
 const ROOT_DIR = path.resolve(__dirname, "..");
 const LOG_PATH = path.join(__dirname, "snail-odds-place.log");
 const PORT = Number(process.env.PORT) || 3010;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
+
+const appendLogBlock = (lines) => {
+  fs.appendFileSync(LOG_PATH, `${lines.join("\n")}\n`, "utf8");
+};
+
+const countArgument = process.argv[2] ?? "";
+const raceCount = Number(countArgument);
+if (!/^\d+$/.test(countArgument) || !Number.isSafeInteger(raceCount) || raceCount <= 0) {
+  appendLogBlock([
+    `Invalid usage at ${new Date().toISOString()}.`,
+    "Usage: node utils/snail-odds-place.js <number_of_races>",
+    "",
+  ]);
+  process.exit(1);
+}
 
 const RUN_SEPARATOR = "============================================================";
 const RACE_SEPARATOR = "------------------------------------------------------------";
@@ -94,6 +103,14 @@ const post = async (route, body = null, headers = {}) => {
   return fetchWithTimeout(`${BASE_URL}${route}`, options);
 };
 
+const expectRedirect = (response, routeName, ...expectedPaths) => {
+  const location = response.headers.get("location");
+  if (![301, 302, 303, 307, 308].includes(response.status) || !expectedPaths.includes(location)) {
+    throw new Error(`${routeName} returned status ${response.status} with redirect ${location ?? "(none)"}; expected ${expectedPaths.join(" or ")}.`);
+  }
+  return location;
+};
+
 const extractAnimationPayload = (html) => {
   const match = html.match(
     /<script id="animation-payload" type="application\/json">([\s\S]*?)<\/script>/
@@ -102,21 +119,30 @@ const extractAnimationPayload = (html) => {
   return JSON.parse(match[1]);
 };
 
+const startNewGame = async () => {
+  const response = await post("/game/start");
+  if (response.status >= 500 || response.headers.get("location") === "/") {
+    throw new Error(
+      "POST /game/start failed. Planner may have failed to build a strict slate (check app logs/home flash)."
+    );
+  }
+  expectRedirect(response, "POST /game/start", "/betting");
+};
+
 const getRaceOutcomeFromApp = async () => {
-  await post("/game/start");
-
   const bettingNext = await post("/betting/next");
-  const nextLocation = bettingNext.headers.get("location") || "";
+  const nextLocation = expectRedirect(bettingNext, "POST /betting/next", "/auction", "/race");
 
-  if (nextLocation.includes("/auction")) {
-    await post(
+  if (nextLocation === "/auction") {
+    const auctionResponse = await post(
       "/auction/next",
       "intent=skip",
       { "Content-Type": "application/x-www-form-urlencoded" }
     );
+    expectRedirect(auctionResponse, "POST /auction/next", "/race");
   }
 
-  const raceResponse = await fetchWithTimeout(`${BASE_URL}/race`);
+  const raceResponse = await fetchWithTimeout(`${BASE_URL}/race`, { redirect: "manual" });
   if (!raceResponse.ok) {
     throw new Error(`GET /race failed with status ${raceResponse.status}.`);
   }
@@ -135,54 +161,76 @@ const getRaceOutcomeFromApp = async () => {
   };
 };
 
+const advanceAfterRace = async () => {
+  expectRedirect(await post("/race/next"), "POST /race/next", "/results");
+  const resultsNextLocation = expectRedirect(
+    await post("/results/next"), "POST /results/next", "/betting", "/finished"
+  );
+  return {
+    reachedFinished: resultsNextLocation === "/finished",
+  };
+};
+
 const formatRaceLines = (raceIndex, race) => {
   const lines = [];
   const maxNameLength = Math.max(...race.placements.map((placing) => placing.snailName.length));
-  const maxOddsLength = Math.max(
-    ...race.placements.map((placing) => String(placing.displayOddsDecimal).length)
-  );
+  const formattedOdds = race.placements.map((placing) => placing.displayOddsDecimal.toFixed(2));
+  const maxOddsLength = Math.max(...formattedOdds.map((odds) => odds.length));
 
   lines.push(`Race ${raceIndex + 1} (game race ${race.raceNumber})`);
-  race.placements.forEach((placing) => {
+  race.placements.forEach((placing, index) => {
     const name = placing.snailName.padEnd(maxNameLength, " ");
-    const odds = String(placing.displayOddsDecimal).padStart(maxOddsLength, " ");
+    const odds = formattedOdds[index].padStart(maxOddsLength, " ");
     lines.push(`${name}: ${odds} - ${placing.placeLabel}`);
   });
   return lines;
 };
 
-const appendLogBlock = (lines) => {
-  fs.appendFileSync(LOG_PATH, `${lines.join("\n")}\n`, "utf8");
-};
-
 async function main() {
   let server = null;
+  let favoriteWins = 0;
   try {
     server = await startServerIfNeeded();
 
     const runHeader = `${RUN_SEPARATOR}
 Run at ${new Date().toISOString()} | races: ${raceCount}
 ${RUN_SEPARATOR}`;
-    console.log(runHeader);
     appendLogBlock([runHeader]);
 
+    let needsNewGame = true;
     for (let i = 0; i < raceCount; i += 1) {
+      if (needsNewGame) {
+        await startNewGame();
+        needsNewGame = false;
+      }
+
       const race = await getRaceOutcomeFromApp();
       const lines = formatRaceLines(i, race);
 
-      console.log(lines.join("\n"));
       appendLogBlock(lines);
+      const favoriteOdds = Math.min(
+        ...race.placements.map((placing) => Number(placing.displayOddsDecimal))
+      );
+      if (Number(race.placements[0].displayOddsDecimal) === favoriteOdds) {
+        favoriteWins += 1;
+      }
+
+      const { reachedFinished } = await advanceAfterRace();
+      if (reachedFinished) needsNewGame = true;
 
       if (i < raceCount - 1) {
-        console.log(RACE_SEPARATOR);
         appendLogBlock([RACE_SEPARATOR]);
       }
     }
 
-    console.log("");
-    appendLogBlock([""]);
+    const favoriteWinPercentage = ((favoriteWins / raceCount) * 100).toFixed(2);
+    appendLogBlock([
+      RACE_SEPARATOR,
+      `Favorite wins (including joint favorites): ${favoriteWins}/${raceCount} races (${favoriteWinPercentage}%).`,
+      "",
+    ]);
   } catch (error) {
-    console.error("Simulation failed:", error.message);
+    appendLogBlock([`Simulation failed: ${error.message}`, ""]);
     process.exitCode = 1;
   } finally {
     if (server?.startedByScript && server.child && !server.child.killed) {
