@@ -11,12 +11,76 @@ body {
   font-family: "Ubuntu", sans-serif;
 }
 
-.card-header {
-  /* Shared card header tint to match horse-racing style. */
-  background-color: #cceeff;
+body:not(.race-page) {
+  --bs-border-color: #c8b98d;
+  color: #292e29;
 }
 
-li:nth-child(2n) {
-  /* Alternate row tint used across list groups. */
-  background-color: #ffcccc;
+body:not(.race-page) a {
+  color: #244b3a;
+}
+
+body:not(.race-page) a:hover {
+  color: #183728;
+}
+
+body:not(.race-page) .card,
+body:not(.race-page) .modal-content {
+  color: #292e29;
+  background-color: #fff9e9;
+  border-color: #c8b98d;
+}
+
+body:not(.race-page) .card-header,
+body:not(.race-page) .modal-header {
+  color: #fff9e9;
+  background-color: #244b3a;
+  border-color: #c8b98d;
+}
+
+body:not(.race-page) .list-group-item {
+  color: #292e29;
+  background-color: #fff9e9;
+  border-color: #c8b98d;
+}
+
+body:not(.race-page) .list-group-item:nth-child(even) {
+  background-color: #f0e4c5;
+}
+
+body:not(.race-page) .btn-primary {
+  color: #fff9e9;
+  background-color: #244b3a;
+  border-color: #244b3a;
+}
+
+body:not(.race-page) .btn-primary:hover,
+body:not(.race-page) .btn-primary:focus {
+  color: #fff9e9;
+  background-color: #183728;
+  border-color: #183728;
+}
+
+body:not(.race-page) .btn-outline-primary {
+  color: #244b3a;
+  border-color: #244b3a;
+}
+
+body:not(.race-page) .btn-outline-primary:hover {
+  color: #fff9e9;
+  background-color: #244b3a;
+  border-color: #244b3a;
+}
+
+body:not(.race-page) .form-control,
+body:not(.race-page) .form-select {
+  color: #292e29;
+  background-color: #fff9e9;
+  border-color: #c8b98d;
+}
+
+body:not(.race-page) .form-control:focus,
+body:not(.race-page) .form-select:focus {
+  border-color: #244b3a;
+  box-shadow: 0 0 0 0.25rem rgb(36 75 58 / 25%);
 }

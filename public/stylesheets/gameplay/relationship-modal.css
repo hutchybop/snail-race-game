@@ -4,19 +4,18 @@
 }
 
 #snailCourseGuideModal .modal-content {
-  color: #660000;
+  color: #292e29;
 }
 
 #snailCourseGuideModal .relationship-focus-pill,
 #snailCourseGuideModal .relationship-pill {
-  color: #660000;
-  /* background-color: #cceeff; */
-  background-color: #ffcccc;
-  border: 1px solid #17638a;
+  color: #292e29;
+  background-color: #f0e4c5;
+  border: 1px solid #c8b98d;
 }
 
 #snailCourseGuideModal .relationship-characteristic {
-  color: #660000;
+  color: #292e29;
   font-weight: 600;
 }
 

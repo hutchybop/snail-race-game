@@ -1,7 +1,7 @@
 /* Shared runner/placing card text and sizing styles. */
 .stat-value,
 .snail-name {
-  color: #660000;
+  color: #292e29;
 }
 
 .snail-name {
@@ -10,7 +10,7 @@
 }
 
 .snail-race-number {
-  color: #7a7a7a;
+  color: #292e29;
   font-weight: 600;
 }
 

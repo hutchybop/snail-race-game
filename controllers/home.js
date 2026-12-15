@@ -471,6 +471,7 @@ module.exports.race = async (req, res) => {
   res.render("race", {
     title: "Race | Snail Race",
     css_page: "gameplay",
+    body_class: "race-page",
     raceNumber: game.currentRaceNumber,
     animationPayloadJson: serializeForJsonScriptTag(animationPayload),
     runtimeEnv: process.env.NODE_ENV || "development",
