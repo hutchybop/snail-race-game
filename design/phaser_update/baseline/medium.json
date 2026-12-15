@@ -1,0 +1,375 @@
+{
+  "schemaVersion": "1.1.0",
+  "raceNumber": 2,
+  "raceSeed": "b5f03066ffe7c437",
+  "durationMs": 30000,
+  "course": {
+    "name": "Terracotta Hairpin Loop",
+    "labels": {
+      "groundType": "Firm",
+      "distance": "Medium",
+      "bends": "Sharp"
+    },
+    "raw": {
+      "groundType": 2,
+      "distance": 5,
+      "bends": 10
+    },
+    "assets": {
+      "trackThemeKey": "course-terracotta-hairpin-loop",
+      "groundTextureKey": "ground-firm"
+    }
+  },
+  "conditions": {
+    "labels": {
+      "obstacle": "Uneven",
+      "weather": "Windy"
+    },
+    "raw": {
+      "obstacle": 5,
+      "weather": 9
+    },
+    "assets": {
+      "weatherEffectKey": "weather-windy",
+      "obstacleSetKey": "obstacle-uneven"
+    }
+  },
+  "snails": [
+    {
+      "id": "snail-21",
+      "name": "Lord of the Slime",
+      "raceNumber": 21,
+      "stats": {
+        "speed": 7,
+        "stamina": 9,
+        "accel": 6,
+        "agility": 6,
+        "temp": 8
+      },
+      "groundSuitability": {
+        "firm": 2,
+        "good": 4,
+        "soft": 7,
+        "heavy": 10,
+        "muddy": 7
+      },
+      "assets": {
+        "spriteKey": "snail-21",
+        "imagePath": "/assets/race/snails/snail-21.png"
+      }
+    },
+    {
+      "id": "snail-25",
+      "name": "Bog Rocket",
+      "raceNumber": 25,
+      "stats": {
+        "speed": 8,
+        "stamina": 6,
+        "accel": 7,
+        "agility": 6,
+        "temp": 4
+      },
+      "groundSuitability": {
+        "firm": 1,
+        "good": 2,
+        "soft": 4,
+        "heavy": 7,
+        "muddy": 10
+      },
+      "assets": {
+        "spriteKey": "snail-25",
+        "imagePath": "/assets/race/snails/snail-25.png"
+      }
+    },
+    {
+      "id": "snail-16",
+      "name": "Taco Shell",
+      "raceNumber": 16,
+      "stats": {
+        "speed": 5,
+        "stamina": 7,
+        "accel": 6,
+        "agility": 8,
+        "temp": 8
+      },
+      "groundSuitability": {
+        "firm": 3,
+        "good": 7,
+        "soft": 10,
+        "heavy": 7,
+        "muddy": 4
+      },
+      "assets": {
+        "spriteKey": "snail-16",
+        "imagePath": "/assets/race/snails/snail-16.png"
+      }
+    },
+    {
+      "id": "snail-24",
+      "name": "Sludge Hammer",
+      "raceNumber": 24,
+      "stats": {
+        "speed": 5,
+        "stamina": 10,
+        "accel": 3,
+        "agility": 5,
+        "temp": 7
+      },
+      "groundSuitability": {
+        "firm": 1,
+        "good": 3,
+        "soft": 6,
+        "heavy": 9,
+        "muddy": 10
+      },
+      "assets": {
+        "spriteKey": "snail-24",
+        "imagePath": "/assets/race/snails/snail-24.png"
+      }
+    },
+    {
+      "id": "snail-6",
+      "name": "Slipstream",
+      "raceNumber": 6,
+      "stats": {
+        "speed": 8,
+        "stamina": 7,
+        "accel": 6,
+        "agility": 8,
+        "temp": 6
+      },
+      "groundSuitability": {
+        "firm": 4,
+        "good": 9,
+        "soft": 10,
+        "heavy": 6,
+        "muddy": 3
+      },
+      "assets": {
+        "spriteKey": "snail-06",
+        "imagePath": "/assets/race/snails/snail-06.png"
+      }
+    },
+    {
+      "id": "snail-4",
+      "name": "Slow-Mo Joe",
+      "raceNumber": 4,
+      "stats": {
+        "speed": 3,
+        "stamina": 9,
+        "accel": 4,
+        "agility": 7,
+        "temp": 10
+      },
+      "groundSuitability": {
+        "firm": 6,
+        "good": 10,
+        "soft": 6,
+        "heavy": 3,
+        "muddy": 2
+      },
+      "assets": {
+        "spriteKey": "snail-04",
+        "imagePath": "/assets/race/snails/snail-04.png"
+      }
+    },
+    {
+      "id": "snail-2",
+      "name": "Goo-dini",
+      "raceNumber": 2,
+      "stats": {
+        "speed": 6,
+        "stamina": 8,
+        "accel": 8,
+        "agility": 10,
+        "temp": 7
+      },
+      "groundSuitability": {
+        "firm": 9,
+        "good": 10,
+        "soft": 6,
+        "heavy": 3,
+        "muddy": 2
+      },
+      "assets": {
+        "spriteKey": "snail-02",
+        "imagePath": "/assets/race/snails/snail-02.png"
+      }
+    },
+    {
+      "id": "snail-19",
+      "name": "Napoleon Blownapart",
+      "raceNumber": 19,
+      "stats": {
+        "speed": 7,
+        "stamina": 5,
+        "accel": 8,
+        "agility": 7,
+        "temp": 2
+      },
+      "groundSuitability": {
+        "firm": 2,
+        "good": 5,
+        "soft": 9,
+        "heavy": 10,
+        "muddy": 7
+      },
+      "assets": {
+        "spriteKey": "snail-19",
+        "imagePath": "/assets/race/snails/snail-19.png"
+      }
+    }
+  ],
+  "finishPlan": [
+    {
+      "snailId": "snail-2",
+      "lane": 7,
+      "finishTimeMs": 26400,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-21",
+      "lane": 1,
+      "finishTimeMs": 26915,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-16",
+      "lane": 3,
+      "finishTimeMs": 27430,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-4",
+      "lane": 6,
+      "finishTimeMs": 27944,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-6",
+      "lane": 5,
+      "finishTimeMs": 28458,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-25",
+      "lane": 2,
+      "finishTimeMs": 28972,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-24",
+      "lane": 4,
+      "finishTimeMs": 29486,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-19",
+      "lane": 8,
+      "finishTimeMs": 30000,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    }
+  ],
+  "outcome": {
+    "authoritativeSource": "server-placements",
+    "placements": [
+      {
+        "place": 1,
+        "placeLabel": "1st",
+        "snailId": "snail-2",
+        "snailName": "Goo-dini",
+        "snailRaceNumber": 2,
+        "displayOddsDecimal": 1.85,
+        "finishAtMs": 26400
+      },
+      {
+        "place": 2,
+        "placeLabel": "2nd",
+        "snailId": "snail-21",
+        "snailName": "Lord of the Slime",
+        "snailRaceNumber": 21,
+        "displayOddsDecimal": 11.8,
+        "finishAtMs": 26915
+      },
+      {
+        "place": 3,
+        "placeLabel": "3rd",
+        "snailId": "snail-16",
+        "snailName": "Taco Shell",
+        "snailRaceNumber": 16,
+        "displayOddsDecimal": 10.67,
+        "finishAtMs": 27430
+      },
+      {
+        "place": 4,
+        "placeLabel": "4th",
+        "snailId": "snail-4",
+        "snailName": "Slow-Mo Joe",
+        "snailRaceNumber": 4,
+        "displayOddsDecimal": 6.86,
+        "finishAtMs": 27944
+      },
+      {
+        "place": 5,
+        "placeLabel": "5th",
+        "snailId": "snail-6",
+        "snailName": "Slipstream",
+        "snailRaceNumber": 6,
+        "displayOddsDecimal": 7.97,
+        "finishAtMs": 28458
+      },
+      {
+        "place": 6,
+        "placeLabel": "6th",
+        "snailId": "snail-25",
+        "snailName": "Bog Rocket",
+        "snailRaceNumber": 25,
+        "displayOddsDecimal": 32.88,
+        "finishAtMs": 28972
+      },
+      {
+        "place": 7,
+        "placeLabel": "7th",
+        "snailId": "snail-24",
+        "snailName": "Sludge Hammer",
+        "snailRaceNumber": 24,
+        "displayOddsDecimal": 29.26,
+        "finishAtMs": 29486
+      },
+      {
+        "place": 8,
+        "placeLabel": "8th",
+        "snailId": "snail-19",
+        "snailName": "Napoleon Blownapart",
+        "snailRaceNumber": 19,
+        "displayOddsDecimal": 37.56,
+        "finishAtMs": 30000
+      }
+    ],
+    "minGapMs": 180
+  }
+}

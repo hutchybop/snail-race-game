@@ -1,6 +1,6 @@
 # Phaser upgrade issue drafts and handoff
 
-Start with [the implementation plan](phaser_npm_update.md), then use the [agent prompts](agent_prompts.md) one phase at a time. The five issue bodies are ready to post in order. Each later issue depends on approval of the previous phase; approval does not authorize deployment.
+Start with [the implementation plan](phaser_npm_update.md), then use the [agent prompts](agent_prompts.md) one phase at a time. The five upgrade issue bodies are ready to post in order. Each later phase depends on approval of the previous phase; approval does not authorize deployment. The separate [race-client defects follow-up](issue-post-upgrade-race-defects.md) starts after Phase 5 is approved.
 
 ## Post the issues with GitHub CLI
 

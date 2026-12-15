@@ -1,0 +1,375 @@
+{
+  "schemaVersion": "1.1.0",
+  "raceNumber": 4,
+  "raceSeed": "a1887313716f5b2a",
+  "durationMs": 20000,
+  "course": {
+    "name": "Sunbaked Patio Sprint",
+    "labels": {
+      "groundType": "Firm",
+      "distance": "Short",
+      "bends": "Straight"
+    },
+    "raw": {
+      "groundType": 1,
+      "distance": 2,
+      "bends": 5
+    },
+    "assets": {
+      "trackThemeKey": "course-sunbaked-patio-sprint",
+      "groundTextureKey": "ground-firm"
+    }
+  },
+  "conditions": {
+    "labels": {
+      "obstacle": "Uneven",
+      "weather": "Rain"
+    },
+    "raw": {
+      "obstacle": 6,
+      "weather": 5
+    },
+    "assets": {
+      "weatherEffectKey": "weather-rain",
+      "obstacleSetKey": "obstacle-uneven"
+    }
+  },
+  "snails": [
+    {
+      "id": "snail-13",
+      "name": "Sir Slimes-a-Lot",
+      "raceNumber": 13,
+      "stats": {
+        "speed": 7,
+        "stamina": 8,
+        "accel": 6,
+        "agility": 7,
+        "temp": 7
+      },
+      "groundSuitability": {
+        "firm": 4,
+        "good": 9,
+        "soft": 10,
+        "heavy": 6,
+        "muddy": 3
+      },
+      "assets": {
+        "spriteKey": "snail-13",
+        "imagePath": "/assets/race/snails/snail-13.png"
+      }
+    },
+    {
+      "id": "snail-22",
+      "name": "Snail Mail",
+      "raceNumber": 22,
+      "stats": {
+        "speed": 2,
+        "stamina": 10,
+        "accel": 3,
+        "agility": 5,
+        "temp": 10
+      },
+      "groundSuitability": {
+        "firm": 2,
+        "good": 4,
+        "soft": 7,
+        "heavy": 10,
+        "muddy": 7
+      },
+      "assets": {
+        "spriteKey": "snail-22",
+        "imagePath": "/assets/race/snails/snail-22.png"
+      }
+    },
+    {
+      "id": "snail-18",
+      "name": "Pebble Crusher",
+      "raceNumber": 18,
+      "stats": {
+        "speed": 6,
+        "stamina": 9,
+        "accel": 4,
+        "agility": 5,
+        "temp": 7
+      },
+      "groundSuitability": {
+        "firm": 2,
+        "good": 5,
+        "soft": 9,
+        "heavy": 10,
+        "muddy": 7
+      },
+      "assets": {
+        "spriteKey": "snail-18",
+        "imagePath": "/assets/race/snails/snail-18.png"
+      }
+    },
+    {
+      "id": "snail-24",
+      "name": "Sludge Hammer",
+      "raceNumber": 24,
+      "stats": {
+        "speed": 5,
+        "stamina": 10,
+        "accel": 3,
+        "agility": 5,
+        "temp": 7
+      },
+      "groundSuitability": {
+        "firm": 1,
+        "good": 3,
+        "soft": 6,
+        "heavy": 9,
+        "muddy": 10
+      },
+      "assets": {
+        "spriteKey": "snail-24",
+        "imagePath": "/assets/race/snails/snail-24.png"
+      }
+    },
+    {
+      "id": "snail-12",
+      "name": "No Rush",
+      "raceNumber": 12,
+      "stats": {
+        "speed": 4,
+        "stamina": 10,
+        "accel": 4,
+        "agility": 7,
+        "temp": 9
+      },
+      "groundSuitability": {
+        "firm": 6,
+        "good": 10,
+        "soft": 6,
+        "heavy": 3,
+        "muddy": 2
+      },
+      "assets": {
+        "spriteKey": "snail-12",
+        "imagePath": "/assets/race/snails/snail-12.png"
+      }
+    },
+    {
+      "id": "snail-25",
+      "name": "Bog Rocket",
+      "raceNumber": 25,
+      "stats": {
+        "speed": 8,
+        "stamina": 6,
+        "accel": 7,
+        "agility": 6,
+        "temp": 4
+      },
+      "groundSuitability": {
+        "firm": 1,
+        "good": 2,
+        "soft": 4,
+        "heavy": 7,
+        "muddy": 10
+      },
+      "assets": {
+        "spriteKey": "snail-25",
+        "imagePath": "/assets/race/snails/snail-25.png"
+      }
+    },
+    {
+      "id": "snail-15",
+      "name": "Ooze Bolt",
+      "raceNumber": 15,
+      "stats": {
+        "speed": 9,
+        "stamina": 5,
+        "accel": 8,
+        "agility": 6,
+        "temp": 4
+      },
+      "groundSuitability": {
+        "firm": 3,
+        "good": 7,
+        "soft": 10,
+        "heavy": 7,
+        "muddy": 4
+      },
+      "assets": {
+        "spriteKey": "snail-15",
+        "imagePath": "/assets/race/snails/snail-15.png"
+      }
+    },
+    {
+      "id": "snail-1",
+      "name": "Turbo Escargot",
+      "raceNumber": 1,
+      "stats": {
+        "speed": 9,
+        "stamina": 5,
+        "accel": 9,
+        "agility": 6,
+        "temp": 4
+      },
+      "groundSuitability": {
+        "firm": 10,
+        "good": 6,
+        "soft": 4,
+        "heavy": 2,
+        "muddy": 1
+      },
+      "assets": {
+        "spriteKey": "snail-01",
+        "imagePath": "/assets/race/snails/snail-01.png"
+      }
+    }
+  ],
+  "finishPlan": [
+    {
+      "snailId": "snail-15",
+      "lane": 7,
+      "finishTimeMs": 17600,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-1",
+      "lane": 8,
+      "finishTimeMs": 17943,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-13",
+      "lane": 1,
+      "finishTimeMs": 18286,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-25",
+      "lane": 6,
+      "finishTimeMs": 18629,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-12",
+      "lane": 5,
+      "finishTimeMs": 18972,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-24",
+      "lane": 4,
+      "finishTimeMs": 19315,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-22",
+      "lane": 2,
+      "finishTimeMs": 19658,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    },
+    {
+      "snailId": "snail-18",
+      "lane": 3,
+      "finishTimeMs": 20000,
+      "events": {
+        "surge": null,
+        "stumble": null
+      }
+    }
+  ],
+  "outcome": {
+    "authoritativeSource": "server-placements",
+    "placements": [
+      {
+        "place": 1,
+        "placeLabel": "1st",
+        "snailId": "snail-15",
+        "snailName": "Ooze Bolt",
+        "snailRaceNumber": 15,
+        "displayOddsDecimal": 6.57,
+        "finishAtMs": 17600
+      },
+      {
+        "place": 2,
+        "placeLabel": "2nd",
+        "snailId": "snail-1",
+        "snailName": "Turbo Escargot",
+        "snailRaceNumber": 1,
+        "displayOddsDecimal": 1.5,
+        "finishAtMs": 17943
+      },
+      {
+        "place": 3,
+        "placeLabel": "3rd",
+        "snailId": "snail-13",
+        "snailName": "Sir Slimes-a-Lot",
+        "snailRaceNumber": 13,
+        "displayOddsDecimal": 10.31,
+        "finishAtMs": 18286
+      },
+      {
+        "place": 4,
+        "placeLabel": "4th",
+        "snailId": "snail-25",
+        "snailName": "Bog Rocket",
+        "snailRaceNumber": 25,
+        "displayOddsDecimal": 14.87,
+        "finishAtMs": 18629
+      },
+      {
+        "place": 5,
+        "placeLabel": "5th",
+        "snailId": "snail-12",
+        "snailName": "No Rush",
+        "snailRaceNumber": 12,
+        "displayOddsDecimal": 21.46,
+        "finishAtMs": 18972
+      },
+      {
+        "place": 6,
+        "placeLabel": "6th",
+        "snailId": "snail-24",
+        "snailName": "Sludge Hammer",
+        "snailRaceNumber": 24,
+        "displayOddsDecimal": 70.06,
+        "finishAtMs": 19315
+      },
+      {
+        "place": 7,
+        "placeLabel": "7th",
+        "snailId": "snail-22",
+        "snailName": "Snail Mail",
+        "snailRaceNumber": 22,
+        "displayOddsDecimal": 98.6,
+        "finishAtMs": 19658
+      },
+      {
+        "place": 8,
+        "placeLabel": "8th",
+        "snailId": "snail-18",
+        "snailName": "Pebble Crusher",
+        "snailRaceNumber": 18,
+        "displayOddsDecimal": 36.58,
+        "finishAtMs": 20000
+      }
+    ],
+    "minGapMs": 180
+  }
+}
