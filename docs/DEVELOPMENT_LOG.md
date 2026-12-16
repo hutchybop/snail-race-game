@@ -1,3 +1,19 @@
+## Session 11
+### Wednesday December 16th
+<br>
+
+**Summary:** This session refreshed the app’s color scheme and page styling, applying a coordinated palette and refining race headers, cards, buttons, and form controls across gameplay screens. It also simplified the relationship modal and removed its print-specific script and styles.
+
+**Git Branch:** main <br>
+**Git commits:** <br>
+24312d2, 798ba3d
+
+**Session git history:**
+- update ui colour scheme 20261216-0001 - *Refined the color scheme and gameplay page styling, simplified the relationship modal, and removed its print helper.*
+- update ui colour scheme - *Introduced a coordinated color palette for the app and scoped the shared styling away from the race page.*
+---
+<br>
+
 ## Session 10
 ### Tuesday December 15th
 <br>
