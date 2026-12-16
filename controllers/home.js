@@ -289,8 +289,6 @@ module.exports.betting = async (req, res) => {
   res.render("betting", {
     title: "Betting | Snail Race",
     css_page: "gameplay",
-    // Handles modal print button behavior.
-    js_page: "relationship-modal",
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,
@@ -332,8 +330,6 @@ module.exports.auction = async (req, res) => {
   res.render("auction", {
     title: "Stable Auction | Snail Race",
     css_page: "gameplay",
-    // Handles modal print button behavior.
-    js_page: "relationship-modal",
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,
@@ -418,8 +414,6 @@ module.exports.auctionResult = async (req, res) => {
   res.render("auction_result", {
     title: "Auction Result | Snail Race",
     css_page: "gameplay",
-    // Handles modal print button behavior.
-    js_page: "relationship-modal",
     raceNumber: game.currentRaceNumber,
     course: currentRace.course,
     conditions: currentRace.conditions,

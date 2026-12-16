@@ -1,20 +1,16 @@
 /* Header strip styles used on betting/auction/auction_result/results pages. */
-#raceInfoHeader,
+
 #raceInfoBody {
   padding: 0.45em;
-}
-
-#raceTitle {
-  font-weight: 600;
+  color: #292E29;
 }
 
 #game_race_num,
-#title,
 #course,
 #ground,
 #distance,
 #bends,
 #obstacle,
 #weather {
-  color: #292e29;
+  color: #60452F;
 }

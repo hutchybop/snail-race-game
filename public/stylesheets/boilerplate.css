@@ -7,7 +7,7 @@ body {
   background-repeat: no-repeat;
   background-attachment: fixed;
   min-height: 100vh;
-  color: #26332c;
+  /* color: #26332c; */
   font-family: "Ubuntu", sans-serif;
 }
 
@@ -16,13 +16,13 @@ body:not(.race-page) {
   color: #292e29;
 }
 
-body:not(.race-page) a {
+/* body:not(.race-page) a {
   color: #244b3a;
 }
 
 body:not(.race-page) a:hover {
   color: #183728;
-}
+} */
 
 body:not(.race-page) .card,
 body:not(.race-page) .modal-content {
@@ -33,7 +33,7 @@ body:not(.race-page) .modal-content {
 
 body:not(.race-page) .card-header,
 body:not(.race-page) .modal-header {
-  color: #fff9e9;
+  color: rgb(255, 249, 233);
   background-color: #244b3a;
   border-color: #c8b98d;
 }
@@ -46,30 +46,6 @@ body:not(.race-page) .list-group-item {
 
 body:not(.race-page) .list-group-item:nth-child(even) {
   background-color: #f0e4c5;
-}
-
-body:not(.race-page) .btn-primary {
-  color: #fff9e9;
-  background-color: #244b3a;
-  border-color: #244b3a;
-}
-
-body:not(.race-page) .btn-primary:hover,
-body:not(.race-page) .btn-primary:focus {
-  color: #fff9e9;
-  background-color: #183728;
-  border-color: #183728;
-}
-
-body:not(.race-page) .btn-outline-primary {
-  color: #244b3a;
-  border-color: #244b3a;
-}
-
-body:not(.race-page) .btn-outline-primary:hover {
-  color: #fff9e9;
-  background-color: #244b3a;
-  border-color: #244b3a;
 }
 
 body:not(.race-page) .form-control,

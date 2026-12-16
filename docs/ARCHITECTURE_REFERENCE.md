@@ -136,7 +136,6 @@ Unknown routes are converted to 404 via `ExpressError` and rendered by
 
 ### Browser scripts
 
-- `public/javascripts/relationship-modal.js` (print helper)
 - `public/javascripts/results.js` (returns calculator)
 
 ### Styles

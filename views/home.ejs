@@ -30,7 +30,7 @@
           <% } %>
           <div class="d-flex flex-column align-items-center gap-3">
             <% if (hasActiveGame) { %>
-              <a class="btn btn-success" href="<%= continuePath %>">
+              <a class="btn btn-primary" href="<%= continuePath %>">
                 Continue Game (Race <%= currentRaceNumber %>)
               </a>
             <% } %>
@@ -44,7 +44,7 @@
                     </option>
                   <% } %>
                 </select>
-                <button type="submit" class="btn btn-primary text-nowrap">Start New Game</button>
+                <button type="submit" class="btn btn-danger text-nowrap">Start New Game</button>
               </div>
             </form>
           </div>

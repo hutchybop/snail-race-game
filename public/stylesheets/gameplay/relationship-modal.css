@@ -1,4 +1,4 @@
-/* Relationship modal colors and print-specific visibility rules. */
+/* Relationship modal colors. */
 #snailCourseGuideModal .badge {
   font-weight: 500;
 }
@@ -17,35 +17,4 @@
 #snailCourseGuideModal .relationship-characteristic {
   color: #292e29;
   font-weight: 600;
-}
-
-@media print {
-  body * {
-    visibility: hidden !important;
-  }
-
-  #snailCourseGuideModal,
-  #snailCourseGuideModal * {
-    visibility: visible !important;
-  }
-
-  #snailCourseGuideModal {
-    position: static !important;
-    display: block !important;
-  }
-
-  #snailCourseGuideModal .modal-dialog {
-    margin: 0;
-    max-width: 100%;
-  }
-
-  #snailCourseGuideModal .modal-content {
-    border: 0;
-    box-shadow: none;
-  }
-
-  #snailCourseGuideModal .btn-close,
-  .relationship-print-hide {
-    display: none !important;
-  }
 }
